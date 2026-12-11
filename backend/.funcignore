@@ -1,0 +1,9 @@
+.venv/
+tests/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+local.settings.json
+local.settings.example.json
+requirements-dev.*
+requirements.in

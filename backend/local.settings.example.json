@@ -1,0 +1,10 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "LUMA_ENTRA_TENANT_ID": "",
+    "LUMA_ENTRA_API_CLIENT_ID": "",
+    "LUMA_ENTRA_SCOPE": "Gallery.Access",
+    "LUMA_CORS_ORIGINS": "http://localhost:5173"
+  }
+}

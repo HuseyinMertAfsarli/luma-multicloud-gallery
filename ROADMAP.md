@@ -52,14 +52,16 @@ Cloud release requires real authentication, API, private media, and processing a
 
 ## Phase 03 - Backend
 
-- [ ] Initialize Python Azure Functions
-- [ ] Define API endpoints
-- [ ] Implement photo repository
-- [ ] Implement upload authorization
-- [ ] Implement likes and unlikes
-- [ ] Implement ownership validation
-- [ ] Implement input validation
-- [ ] Run backend unit tests
+- [x] Initialize Python Azure Functions and verify local liveness and fail-closed behavior
+- [x] Define and test the HTTP routes and OpenAPI contract locally
+- [x] Implement the local photo repository and document DynamoDB access patterns
+- [x] Validate delegated Entra v2 access tokens with synthetic keys in tests
+- [x] Implement upload authorization and verify SigV4 POST policy signing offline
+- [x] Implement atomic local quota, like and unlike transitions
+- [x] Implement ownership checks, deletion tombstones and cleanup records
+- [x] Implement input validation and safe JSON errors
+- [x] Pass 99 backend tests and 28 frontend regressions
+- [x] Approve Phase 03 local backend acceptance
 
 ## Phase 04 - AWS Infrastructure
 

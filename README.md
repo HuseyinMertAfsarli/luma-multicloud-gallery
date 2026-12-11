@@ -34,3 +34,7 @@ npm.cmd run dev
 ```
 
 Open `http://localhost:5173` and select **Open local demo**. See the [frontend guide](frontend/README.md) for production configuration, photo limits, cleanup, verification, and credits.
+
+## Local backend
+
+Phase 03 adds the Azure Functions v2 application, Entra JWT validation, and locally tested photo, like, and upload workflows. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md). Production data routes remain closed until durable repositories and private storage adapters are wired.

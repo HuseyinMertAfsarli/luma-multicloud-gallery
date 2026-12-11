@@ -1,6 +1,6 @@
 # Luma frontend API contract
 
-Proposed for Phase 03. The frontend production gate stays closed until real authentication and API adapters are connected. All endpoints below are under `/v1`.
+Implemented and verified locally in Phase 03. The frontend production gate stays closed until real authentication and API adapters are connected. All endpoints below are under `/v1`. See [OpenAPI](openapi.json) for request and response schemas.
 
 ## Identity and authentication
 
@@ -10,6 +10,8 @@ The MSAL adapter acquires an Entra access token scoped to the Luma API. The API 
 
 | Operation | Contract |
 | --- | --- |
+| `GET /health` | Public process health and adapter readiness. |
+| `GET /me` | Authenticated profile with `id`, `displayName`, `createdAt`, and `bio`. |
 | `GET /photos` | Paginated gallery of ready photographs with optional `q`, `category`, `sort=latest\|most-liked`, `cursor`, and capped `limit`. Return `{items,nextCursor}`. Use stable ID tie-breaks and bind opaque cursors to the query. |
 | `GET /photos/{id}` | Authorized detail with title, description, alt text, category, photographer, date, status, viewer like state, count, and ready media descriptors. |
 | `GET /me/photos` | Paginated current-user photos, including that user’s processing and failed records. |
@@ -17,12 +19,14 @@ The MSAL adapter acquires an Entra access token scoped to the Luma API. The API 
 | `DELETE /photos/{id}` | Owner-authorized deletion, with `204` after success. Invalidate gallery visibility and clean up media and likes server-side. |
 | `PUT /photos/{id}/like`, `DELETE /photos/{id}/like` | Set liked or unliked state idempotently. Return authoritative `{liked,likeCount}`. Use a unique viewer/photo key and atomic conditional writes so concurrent or repeated operations cannot increment or decrement twice. Clients reconcile with the returned count. |
 
+Gallery and ready photo detail allow public reads. When present, a bearer token must be valid and adds viewer-specific like state. Owner drafts and all other photo and upload operations require authentication. The page limit defaults to 20 and is capped at 50. Ready photo responses carry `media.display` and `media.thumbnail` descriptors with `url` and `expiresAt`. Map the URLs to the frontend photo model’s string image fields. The wire status includes `pending` and `expired` for owner views, in addition to the frontend demo’s ready, processing, and failed states. A production frontend adapter must render or explicitly map these additional states.
+
 ## Upload and private media
 
-1. `POST /uploads` accepts title, description, alt text, category, declared MIME type and byte length, with an idempotency key. Validate the signed-in principal, metadata, and quota. Count pending reservations toward the quota and expire abandoned reservations. Create the pending record and return its ID, expiry, and a short-lived upload authorization for its assigned object key.
+1. `POST /uploads` accepts the draft fields as a flat JSON object with `contentType` and `size`, plus the `Idempotency-Key` header. Validate the signed-in principal, metadata, and quota. Count pending reservations toward the quota and expire abandoned reservations. Return HTTP `201` and the frontend presigned POST authorization shape with `photoId`, `url`, `fields`, and `expiresAt`.
 2. Prefer a **presigned S3 POST**. A POST policy can bind the exact key and declared content type and enforce a `content-length-range` up to **5,242,880 bytes**. The form policy limits the upload request and does not inspect image pixels or signatures. Keep required form fields intact and validate the stored object’s length and content server-side. A presigned PUT remains a typed alternative. Its signed headers and checksum can bind request attributes, but it lacks the POST policy’s length-range condition. Reject mismatched and oversize objects during processing for either option. [S3 POST policy](https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-HTTPPOSTConstructPolicy.html) · [S3 presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
 3. Keep originals private. Lambda validates JPEG, PNG, or WebP structure and decode, enforces byte, dimension and pixel limits, removes sensitive metadata from display derivatives, builds thumbnails, and applies duplicate storage events idempotently. Publish only sanitized derivatives from ready records. Originals never appear in gallery media responses.
-4. Poll `GET /photos/{id}/status` for `pending`, `processing`, `ready`, or `failed`. Start at two seconds, back off to at most 15 seconds, honor `Retry-After`, and stop after two minutes, navigation, sign-out, or a terminal state. On timeout leave the photo pending and offer a manual refresh. An expired upload authorization requires renewal for the same pending record and key, with quota and ownership checked again. Do not replay an expired form.
+4. The owner polls `GET /photos/{id}/status` for `pending`, `processing`, `ready`, `failed`, or `expired`. Start at two seconds, back off to at most 15 seconds, honor `Retry-After`, and stop after two minutes, navigation, sign-out, or a terminal state. On timeout retain the processing state and offer a manual refresh. Renew an expired authorization with `POST /uploads/{id}/renew`, which returns a new form for the same record and key after rechecking quota and ownership. Do not replay an expired form.
 5. Ready media descriptors carry a short-lived authorized HTTPS URL and its expiry. Refresh via the detail endpoint before expiry or once after an expired-media error. Never persist, log, or send signed media URLs to analytics.
 
 Use equivalent or stronger server-side limits than the demo: **5 MiB**, **8,192 pixels per edge**, **24 million pixels**, and **20 photos per user**. Reject corrupt files and unsupported variants, and enforce resource limits during decoding.
@@ -35,4 +39,4 @@ Use `{"error":{"code":"VALIDATION_ERROR","message":"…","fields":{"title":"…"
 
 Demo analytics discards all events. A future analytics adapter can forward only the allowlisted event name and category. Exclude names, emails, raw queries, titles, descriptions, private media URLs, tokens and object keys. Disable defaults that send uncontrolled URLs or referrers. Emit sanitized route templates for page locations and referrers, stripping all query strings, hashes, and record identifiers. Explore keeps free-form search in `q`, which must never appear in telemetry. Verify outgoing payloads with a fake transport before enabling collection. [GA4 URL redaction](https://support.google.com/analytics/answer/13544947)
 
-Phase 03 must settle the gallery read-access policy, Entra principal mapping, DynamoDB search and ranking strategy, storage CORS and POST policy details, reserved-record expiry, and media URL issuer. The local adapter and its IndexedDB subscription remain separate from these decisions.
+Public ready-photo reads and Entra principal mapping are defined above. Production still needs to verify storage CORS, expiry reconciliation, event timing, the AWS signing role, and the proposed [DynamoDB indexes and search bounds](dynamodb-access-patterns.md). The frontend demo adapter and its IndexedDB subscription stay separate from the API.

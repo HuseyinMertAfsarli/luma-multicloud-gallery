@@ -1,0 +1,2 @@
+azure-functions>=1.21,<2
+PyJWT[crypto]>=2.10,<3
