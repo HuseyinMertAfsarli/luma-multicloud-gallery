@@ -6,8 +6,8 @@
 - [x] Design initial multi-cloud architecture
 - [x] Install development tools
 - [x] Authenticate GitHub CLI
-- [ ] Verify AWS account
-- [ ] Verify Azure subscription
+- [x] AWS account prepared and accessible (reported by the project owner)
+- [x] Azure subscription prepared and accessible (reported by the project owner)
 - [ ] Verify Entra ID permissions
 - [ ] Configure AWS budget alert
 - [ ] Configure Azure budget alert
@@ -19,23 +19,36 @@
 - [x] Create directory structure
 - [x] Configure .gitignore
 - [x] Create initial README
-- [ ] Create PROJECT_SPEC.md
-- [ ] Create ROADMAP.md
+- [x] Create PROJECT_SPEC.md
+- [x] Create ROADMAP.md
 - [ ] Commit project documentation
 
 ## Phase 02 - Frontend
 
-- [ ] Initialize React and TypeScript
-- [ ] Configure Tailwind CSS
-- [ ] Create design system
-- [ ] Create landing page
-- [ ] Create explore page
-- [ ] Create photo cards
-- [ ] Create upload interface
-- [ ] Create profile page
-- [ ] Create liked photos page
-- [ ] Add responsive layouts
-- [ ] Run frontend tests
+- [x] Initialize React and TypeScript
+- [x] Configure Tailwind CSS
+- [x] Create design system
+- [x] Create landing page
+- [x] Create explore page
+- [x] Create photo cards
+- [x] Create photo detail and not-found pages
+- [x] Create upload interface
+- [x] Create profile page
+- [x] Create liked photos page
+- [x] Add responsive layouts
+- [x] Add typed service interfaces and a browser-local demo
+- [x] Run frontend tests, lint, production build, and dependency audit
+
+## Phase 02C - Frontend Hardening
+
+- [x] Require explicit demo opt-in and keep unconfigured production builds closed
+- [x] Plan production authentication, photo, likes, media, and analytics contracts
+- [x] Add local retention disclosure, display derivatives, and confirmed cleanup
+- [x] Add upload resource limits and keyboard focus handling
+- [x] Pass clean install, lint, production build, dependency audit, and all 28 browser tests
+- [x] Approve Phase 02C local frontend acceptance
+
+Cloud release requires real authentication, API, private media, and processing adapters with integration evidence.
 
 ## Phase 03 - Backend
 

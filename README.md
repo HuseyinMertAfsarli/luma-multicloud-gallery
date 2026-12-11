@@ -1,17 +1,13 @@
 ﻿# Luma - Multi-Cloud Photo Sharing Platform
 
-A photo-sharing web application built on Microsoft Azure and AWS.
+A photo-sharing project with a verified browser-local demo and planned Microsoft Azure and AWS integration.
 
-## Features
+## Implemented local demo
 
-- Microsoft Entra ID authentication
-- Photo upload and sharing
-- Photo discovery and likes
-- Event-driven image processing
-- Private object storage
-- Google Analytics 4
+- Browse, search, filter, and like sample and local photos.
+- Publish browser-generated display copies, manage a local profile, and clear local photos and likes.
 
-## Infrastructure
+## Planned cloud infrastructure
 
 - Azure Static Web Apps
 - Azure Functions
@@ -24,4 +20,17 @@ A photo-sharing web application built on Microsoft Azure and AWS.
 
 ## Project Status
 
-Under development.
+Production remains unavailable until Microsoft Entra ID, Azure Functions, private S3 uploads, DynamoDB, Lambda processing, and GA4 integration are implemented and verified. See the [Phase 03 API contract](docs/frontend-api-contract.md) and [roadmap](ROADMAP.md).
+
+## Local frontend
+
+From the repository root:
+
+```powershell
+Set-Location .\frontend
+npm.cmd ci
+$env:VITE_LUMA_MODE = 'demo'
+npm.cmd run dev
+```
+
+Open `http://localhost:5173` and select **Open local demo**. See the [frontend guide](frontend/README.md) for production configuration, photo limits, cleanup, verification, and credits.
