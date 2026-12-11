@@ -14,7 +14,7 @@ from .domain import (
 )
 from .errors import ApiError, not_found, unavailable
 from .pagination import Cursors
-from .repository import Collection, Repository, position
+from .repository import Collection, Repository
 from .storage import Storage
 
 
@@ -52,15 +52,10 @@ class Gallery:
         now = self.clock()
         binding = self.cursors.binding(collection, viewer, query)
         after = self.cursors.decode(cursor, binding) if cursor is not None else None
-        rows = self.repository.page(collection, viewer, query, after, now)
-        returned = rows[: query.limit]
-        next_cursor = (
-            self.cursors.encode(position(returned[-1].photo, query), binding)
-            if len(rows) > query.limit
-            else None
-        )
+        page = self.repository.page(collection, viewer, query, after, now)
+        next_cursor = self.cursors.encode(page.after, binding) if page.after is not None else None
         return {
-            "items": [self._serialize(view, now) for view in returned],
+            "items": [self._serialize(view, now) for view in page.items],
             "nextCursor": next_cursor,
         }
 

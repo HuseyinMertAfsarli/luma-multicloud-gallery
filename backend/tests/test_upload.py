@@ -1,7 +1,8 @@
 import base64
 import json
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qs, urlsplit
 
 import boto3
 import pytest
@@ -184,8 +185,6 @@ def test_sigv4_policy_is_generated_offline(api, monkeypatch, tmp_path):
         config=Config(signature_version="s3v4"),
     )
     storage = S3Storage(client, "fixture-bucket")
-    from datetime import timedelta
-
     now = api.clock()
     record = Photo(
         "fixture",
@@ -205,6 +204,8 @@ def test_sigv4_policy_is_generated_offline(api, monkeypatch, tmp_path):
     assert ["content-length-range", 1, MAX_BYTES] in policy["conditions"]
     assert "expiration" in policy and "acl" not in signed.fields
     media = storage.media("display/fixture/1.webp", now)
-    assert "X-Amz-Expires=120" in media.url and media.expires_at - now == timedelta(seconds=120)
+    query = parse_qs(urlsplit(media.url).query)
+    issued = datetime.strptime(query["X-Amz-Date"][0], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    assert query["X-Amz-Expires"] == ["120"] and media.expires_at - issued == timedelta(seconds=120)
     with pytest.raises(ValueError):
         storage.media(record.original_key, now)

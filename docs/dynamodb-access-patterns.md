@@ -1,28 +1,32 @@
 # DynamoDB access patterns
 
-This is a proposed production model. Phase 03 uses a deterministic local adapter. The following keys describe a single-region table, with bounded queries and conditional writes. Review partition load and reconcile data before any migration.
+Phase 04A implements a single-region, on-demand table. The table has string partition and sort keys `pk` and `sk`, and no GSIs. Owner, liked and gallery projections are ordinary table rows updated in the same transaction as the lifecycle or like change. The API reads the authoritative photo with strong consistency before applying owner, ready and media eligibility checks. There is no GSI propagation delay on quota or authorization decisions.
 
 | Item | PK | SK | Purpose |
 | --- | --- | --- | --- |
-| User | `USER#<id>` | `PROFILE` | Stable profile and creation time |
-| Quota | `USER#<id>` | `QUOTA` | Count slots used by pending, processing, and ready photos |
-| Photo | `PHOTO#<photoId>` | `META` | Direct lookup, owner, lifecycle, generation, media keys, and count |
-| Owner edge | `USER#<id>` | `PHOTO#<createdAt>#<photoId>` | Current-user listing, including drafts |
-| Like edge | `PHOTO#<photoId>` | `LIKE#<userId>` | Canonical uniqueness and reverse cleanup |
-| Liked edge | `USER#<id>` | `LIKE#<createdAt>#<photoId>` | Paginated current-user liked photos |
-| Request | `USER#<id>` | `UPLOAD#<idempotencyKey>` | Stable photo ID and normalized request fingerprint |
-| Gallery row | `GALLERY#<scope>#<sort>` | `<sortValue>#<createdAt>#<photoId>` | Ready photo pointer, all/category scope, sort only |
-| Expiry and cleanup | `WORK#<kind>#<bucket>` | `<dueAt>#<photoId>#<generation>` | Queries for stale reservations and idempotent cleanup |
+| User | `USER#<id>` | `PROFILE` | Stable user profile |
+| Quota | `USER#<id>` | `QUOTA` | Active count |
+| Active pointer | `USER#<id>` | `ACTIVE#<photoId>` | Bounded inline quota reconciliation |
+| Photo | `PHOTO#<photoId>` | `META` | Owner, state, revision, generation, version, lease and media keys |
+| Owner edge | `USER#<id>` | `PHOTO#<createdAt>#<photoId>` | Owner collection |
+| Like edge | `PHOTO#<photoId>` | `LIKE#<userId>` | Unique canonical like and reverse-edge pointer |
+| Liked edge | `USER#<id>` | `LIKE#<photoCreatedAt>#<photoId>` | Viewer's liked collection |
+| Request | `USER#<id>` | `UPLOAD#<sha256(idempotencyKey)>` | Stable photo ID and request fingerprint |
+| Gallery row | `GALLERY#<scope>#<sort>` | `<createdAt>#<id>` or `<count:020d>#<createdAt>#<id>` | All/category views in latest/most-liked order |
+| Work | `WORK` | `<dueAt>#<photoId>#<kind>#<discriminator>` | Ordered expiry, processing leases and cleanup |
 
-- **Gallery** uses descending queries over all/category partitions. Use fixed-width padded counts for most-liked sort values and creation time plus ID as the stable tie-break. Read authoritative photo records before issuing media URLs, even when reading a projection. Remove deleted rows transactionally and skip stale edges. Sign cursors and bind them to filters, sort, limit, collection, and viewer. Production cursors use a shared secret supplied securely to every worker. Concurrent likes can rerank between pages, so the frontend should deduplicate results by ID. For a larger readership, shard hot gallery partitions and merge bounded pages.
-- **Search** has no unbounded scan. The student MVP can query the selected gallery partition and filter normalized title/category within at most 500 candidates and 1 MiB of candidate data per request. If the cap is reached, continue from the last evaluated item, even after an empty page. Search results may be sparse across pages. The local repository sorts and filters in process for fixtures only. A larger deployment can use a dedicated indexed search projection without changing the public API.
-- **Owned and liked photos** use prefix queries on the authenticated user partition, followed by bounded authoritative photo lookups. A deleted target never appears, even while its reverse edges are being cleaned. If sorting or search is applied to these collections, use the same bounded evaluation rules or add deliberate projections after measuring needs. Use strongly consistent reads where necessary to confirm deletion or conditional-write outcomes.
+## Bounded reads
 
-## Transactions
+Gallery selects an all/category partition and queries in descending order. Owner and liked lists query the authenticated user's partition by prefix. Searches examine up to 120 projection candidates per request in pages of up to 24. A page may have a continuation cursor and no matching photos. The cursor records the most recently examined projection row and is signed and bound to the viewer and query. Concurrent like-count changes may move a photo across paginated rank boundaries. Deduplicate by ID when merging pages.
 
-- **Like/unlike** changes the canonical unique edge, reverse edge, photo counter, and ranking rows together. On like, condition the canonical insert on absence and photo update on ready status plus the expected count or revision. On unlike, require the edge and a positive count. A conditional failure reads the canonical edge: if it already matches the requested state, return the stored count; otherwise retry a bounded number of times. Use the existing like timestamp to delete the corresponding reverse edge. Never trust a caller’s count. Latest-listing rows do not change on like merely because `updatedAt` changes.
-- **Reserve/renew** conditionally increments quota only below 20 and writes or updates the photo, owner edge, idempotency record, and expiry item. A signing retry does not reserve another slot. Expire or fail the current generation and decrement quota exactly once. Keep idempotency records for a documented retry interval beyond upload expiry; use TTL for eventual cleanup after that interval.
-- **Ready/failed** checks status, version, and generation. Ready publishes gallery rows only after both derivatives are present and leaves the quota slot in use. Failed releases the active slot once. Old-generation events cannot re-open a record.
-- **Delete** checks ownership, tombstones the photo, removes gallery rows, records one outbox job, and releases any active quota slot in one transaction. Fan-out cleanup of object versions and like edges stays outside that transaction. All lookups gate media access on current eligibility. Do not pack arbitrary fan-out into one transaction.
+Private collection most-liked sorting evaluates up to 120 edges before sorting by the authoritative count. If the collection exceeds that limit, the API returns `503 COLLECTION_SORT_LIMIT` and the client can choose Latest. Gallery and work partitions are shared. Measure access rates before adding sharding, search infrastructure or more ranking projections.
 
-DynamoDB transactions cannot act on GSIs or target the same item twice in one transaction. Put conditions directly on item writes. Test conditional conflicts, partial cleanup, cost, and quota recovery before production. [DynamoDB transaction limits and semantics](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html)
+## Transactions and retention
+
+- Reservation creates the active pointer, photo, owner edge, idempotency row and due job while atomically increasing quota below 20. An idempotency retry returns the same reservation or a conflict for a different payload. Renewal conditionally advances generation on the same photo. Expiry, failure and deletion release an active slot once. No DynamoDB TTL participates in quota release.
+- Like and unlike condition on the canonical edge and a matching ready-photo revision. Both edges, the count and changed ranking rows commit together. Transient transaction conflicts retry with bounded jitter. Permission and validation failures surface immediately.
+- Processing claims match the photo, original key, generation, status, version and applicable deadline. Expired leases can be recovered under a new claim. Publishing checks the current unexpired lease and writes the four gallery projections atomically with the ready record.
+- Delete creates a tombstone, removes gallery and owner rows, releases quota and enqueues cleanup in one transaction. Version and reverse-edge cleanup is bounded and restartable. Readers honor the tombstone while stale edges or media remain.
+- Idempotency rows and tombstones are retained in this MVP. Failed and expired records remain available for owner status or renewal. Track table growth before external rollout and review retention with the product owner. Active binary storage is bounded per user and cleanup is driven by run time, version, generation and state.
+
+DynamoDB Local verifies transactional invariants in a single region. Live IAM enforcement, service quotas, throttling and cost are deployment checks. [DynamoDB transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html)

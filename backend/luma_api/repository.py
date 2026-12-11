@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from threading import RLock
 from typing import Literal, Protocol
@@ -22,6 +22,12 @@ from .errors import ApiError, forbidden, not_found
 
 Collection = Literal["gallery", "mine", "liked"]
 Position = tuple[int, str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class PageSlice:
+    items: list[PhotoView]
+    after: Position | None
 
 
 def position(photo: Photo, query: GalleryQuery) -> Position:
@@ -51,7 +57,7 @@ class Repository(Protocol):
         query: GalleryQuery,
         after: Position | None,
         now: datetime,
-    ) -> list[PhotoView]: ...
+    ) -> PageSlice: ...
     def reserve(self, record: Photo, idempotency_key: str, now: datetime) -> Photo: ...
     def renew(self, photo_id: str, owner: str, now: datetime) -> Photo: ...
     def set_like(self, photo_id: str, user_id: str, liked: bool, now: datetime) -> PhotoView: ...
@@ -132,7 +138,7 @@ class MemoryRepository:
         query: GalleryQuery,
         after: Position | None,
         now: datetime,
-    ) -> list[PhotoView]:
+    ) -> PageSlice:
         with self._lock:
             self._expire(now)
             photos = []
@@ -152,7 +158,8 @@ class MemoryRepository:
                 if after is None or position(photo, query) < after:
                     photos.append(photo)
             photos.sort(key=lambda photo: position(photo, query), reverse=True)
-            return [self._view(photo, viewer) for photo in photos[: query.limit + 1]]
+            after = position(photos[query.limit - 1], query) if len(photos) > query.limit else None
+            return PageSlice([self._view(photo, viewer) for photo in photos[: query.limit]], after)
 
     def _check_quota(self, user_id: str) -> None:
         active = sum(p.owner_id == user_id and p.status in ACTIVE for p in self._photos.values())

@@ -1,6 +1,6 @@
 ﻿# Luma - Multi-Cloud Photo Sharing Platform
 
-A photo-sharing project with a verified browser-local demo and planned Microsoft Azure and AWS integration.
+A photo-sharing project with a verified browser-local demo, a locally tested Azure Functions API, and an AWS photo pipeline prepared for deployment review.
 
 ## Implemented local demo
 
@@ -20,7 +20,7 @@ A photo-sharing project with a verified browser-local demo and planned Microsoft
 
 ## Project Status
 
-Production remains unavailable until Microsoft Entra ID, Azure Functions, private S3 uploads, DynamoDB, Lambda processing, and GA4 integration are implemented and verified. See the [Phase 03 API contract](docs/frontend-api-contract.md) and [roadmap](ROADMAP.md).
+Production remains unavailable pending deployment and end-to-end verification of Entra authentication, cross-cloud federation, private media, and analytics. The Phase 04A AWS stack, durable adapters, and image pipeline are verified locally. No AWS resources have been deployed for Luma. See the [API contract](docs/frontend-api-contract.md), [Phase 04A preflight and cost estimate](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
 
 ## Local frontend
 
@@ -37,4 +37,8 @@ Open `http://localhost:5173` and select **Open local demo**. See the [frontend g
 
 ## Local backend
 
-Phase 03 adds the Azure Functions v2 application, Entra JWT validation, and locally tested photo, like, and upload workflows. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md). Production data routes remain closed until durable repositories and private storage adapters are wired.
+The Azure Functions v2 API includes Entra JWT validation and photo, like, and upload workflows. Durable mode requires explicit AWS and Entra configuration, including a rotating workload token supplied by a future federation setup. The default local host keeps data routes closed. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md).
+
+## AWS deployment preparation
+
+The [AWS stack runbook](infra/aws/README.md) covers local Terraform validation and the separately approved Phase 04B bootstrap and plan. The [state bootstrap guide](infra/bootstrap/README.md) covers locking, recovery, and removal. The [Lambda guide](functions/image_processor/README.md) covers the reproducible Linux package.

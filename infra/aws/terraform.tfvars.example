@@ -1,0 +1,6 @@
+aws_account_id       = "000000000000"
+environment          = "student"
+photo_bucket_name    = "replace-with-approved-photo-bucket"
+browser_origins      = ["http://localhost:5173"]
+lambda_zip           = "../../functions/image_processor/build/image_processor.zip"
+reserved_concurrency = null

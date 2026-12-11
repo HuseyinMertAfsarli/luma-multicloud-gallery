@@ -21,6 +21,8 @@ The MSAL adapter acquires an Entra access token scoped to the Luma API. The API 
 
 Gallery and ready photo detail allow public reads. When present, a bearer token must be valid and adds viewer-specific like state. Owner drafts and all other photo and upload operations require authentication. The page limit defaults to 20 and is capped at 50. Ready photo responses carry `media.display` and `media.thumbnail` descriptors with `url` and `expiresAt`. Map the URLs to the frontend photo model’s string image fields. The wire status includes `pending` and `expired` for owner views, in addition to the frontend demo’s ready, processing, and failed states. A production frontend adapter must render or explicitly map these additional states.
 
+The durable adapter can return an empty page with a non-null `nextCursor` when bounded search does not find a match. Use that cursor to continue. If a private collection returns `503 COLLECTION_SORT_LIMIT` for most-liked sorting, select Latest. Concurrent like updates may shift items between pages, so merge by photo ID. [DynamoDB access patterns](dynamodb-access-patterns.md)
+
 ## Upload and private media
 
 1. `POST /uploads` accepts the draft fields as a flat JSON object with `contentType` and `size`, plus the `Idempotency-Key` header. Validate the signed-in principal, metadata, and quota. Count pending reservations toward the quota and expire abandoned reservations. Return HTTP `201` and the frontend presigned POST authorization shape with `photoId`, `url`, `fields`, and `expiresAt`.
@@ -39,4 +41,4 @@ Use `{"error":{"code":"VALIDATION_ERROR","message":"…","fields":{"title":"…"
 
 Demo analytics discards all events. A future analytics adapter can forward only the allowlisted event name and category. Exclude names, emails, raw queries, titles, descriptions, private media URLs, tokens and object keys. Disable defaults that send uncontrolled URLs or referrers. Emit sanitized route templates for page locations and referrers, stripping all query strings, hashes, and record identifiers. Explore keeps free-form search in `q`, which must never appear in telemetry. Verify outgoing payloads with a fake transport before enabling collection. [GA4 URL redaction](https://support.google.com/analytics/answer/13544947)
 
-Public ready-photo reads and Entra principal mapping are defined above. Production still needs to verify storage CORS, expiry reconciliation, event timing, the AWS signing role, and the proposed [DynamoDB indexes and search bounds](dynamodb-access-patterns.md). The frontend demo adapter and its IndexedDB subscription stay separate from the API.
+Production still needs to verify storage CORS, expiry reconciliation, event timing, the AWS signing role, and the DynamoDB read bounds under live service conditions. The frontend demo adapter and its IndexedDB subscription stay separate from the API.

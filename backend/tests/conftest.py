@@ -1,20 +1,28 @@
 import hashlib
 import json
+import os
+import socket
+import subprocess
+import time as elapsed
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import count
+from pathlib import Path
 from time import time
 from urllib.parse import urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import azure.functions as func
+import boto3
 import jwt
 import pytest
+from botocore.config import Config
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from luma_api.auth import EntraAuthenticator, SigningKeys
 from luma_api.config import EntraSettings
 from luma_api.domain import MEDIA_SECONDS
+from luma_api.dynamo import DynamoRepository
 from luma_api.http import ROUTES, Api, build_app
 from luma_api.repository import MemoryRepository
 from luma_api.service import Gallery
@@ -182,3 +190,83 @@ class Harness:
 @pytest.fixture
 def api(signing):
     return Harness(signing)
+
+
+@pytest.fixture(scope="session")
+def dynamo_client():
+    location = os.environ.get("LUMA_DYNAMODB_LOCAL_DIR")
+    if not location:
+        pytest.skip("LUMA_DYNAMODB_LOCAL_DIR is required for DynamoDB Local.")
+    folder = Path(location).resolve()
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    args = [
+        "java",
+        f"-Djava.library.path={folder / 'DynamoDBLocal_lib'}",
+        "-jar",
+        str(folder / "DynamoDBLocal.jar"),
+        "-inMemory",
+        "-sharedDb",
+        "-disableTelemetry",
+        "-cors",
+        f"http://127.0.0.1:{port}",
+        "-port",
+        str(port),
+    ]
+    with subprocess.Popen(
+        args,
+        cwd=folder,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+    ) as server:
+        try:
+            client = boto3.client(
+                "dynamodb",
+                endpoint_url=f"http://127.0.0.1:{port}",
+                region_name="eu-north-1",
+                aws_access_key_id="local",
+                aws_secret_access_key="emulator-only",
+                config=Config(
+                    connect_timeout=0.3, read_timeout=3, retries={"total_max_attempts": 1}
+                ),
+            )
+            # Check the socket before making a signed request. Signing is only for the emulator.
+            for _ in range(120):
+                if server.poll() is not None:
+                    raise RuntimeError("DynamoDB Local exited before opening the test port.")
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                        break
+                except OSError:
+                    elapsed.sleep(0.1)
+            else:
+                raise RuntimeError("DynamoDB Local did not open the test port.")
+            yield client
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+
+
+@pytest.fixture
+def durable(dynamo_client):
+    table = "luma-test-" + uuid4().hex
+    dynamo_client.create_table(
+        TableName=table,
+        AttributeDefinitions=[
+            {"AttributeName": field, "AttributeType": "S"} for field in ("pk", "sk")
+        ],
+        KeySchema=[
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
+        BillingMode="PAY_PER_REQUEST",
+    )
+    repo = DynamoRepository(dynamo_client, table)
+    clock = Clock()
+    gallery = Gallery(repo, OfflineStorage(), b"local cursor material for emulator tests", clock)
+    try:
+        yield repo, gallery, clock
+    finally:
+        dynamo_client.delete_table(TableName=table)

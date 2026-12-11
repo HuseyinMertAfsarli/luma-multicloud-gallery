@@ -8,6 +8,7 @@ local.settings.json
 *.pfx
 *.secret
 credentials.json
+.aws/
 
 # Python
 __pycache__/
@@ -31,6 +32,10 @@ coverage/
 !*.tfvars.example
 !*.tfvars.json.example
 *.tfplan
+backend_override.tf
+/infra/**/backend.hcl
+*.backend.hcl
+!*.backend.hcl.example
 crash.log
 crash.*.log
 

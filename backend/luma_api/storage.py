@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
+from urllib.parse import parse_qs, urlsplit
 
 from .domain import MAX_BYTES, MEDIA_SECONDS, UPLOAD_SECONDS, Photo
 
@@ -75,4 +76,8 @@ class S3Storage:
             Params={"Bucket": self.bucket, "Key": key},
             ExpiresIn=MEDIA_SECONDS,
         )
-        return Media(url, now + timedelta(seconds=MEDIA_SECONDS))
+        signed = parse_qs(urlsplit(url).query)
+        if signed.get("X-Amz-Expires") != [str(MEDIA_SECONDS)]:
+            raise ValueError("Unexpected media signature expiry.")
+        issued = datetime.strptime(signed["X-Amz-Date"][0], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+        return Media(url, issued + timedelta(seconds=MEDIA_SECONDS))

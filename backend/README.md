@@ -1,6 +1,6 @@
 # Luma backend
 
-This is a Python 3.12 Azure Functions v2 HTTP application. The host verifies its own readiness and can construct an Entra validator from public settings. Phase 03 leaves the production repository and storage composition unwired. Full route behavior is exercised in pytest with the real validator, synthetic RSA keys, a deterministic process-local repository, and offline storage adapters. The default host keeps data routes closed with a structured `503` until durable adapters are connected.
+This is a Python 3.12 Azure Functions v2 HTTP application. The default host keeps data routes closed with a structured `503` until Entra and durable AWS settings are supplied. Pytest exercises the real JWT validator with synthetic RSA keys, the reference repository, the DynamoDB adapter against DynamoDB Local, and S3 signing and version-aware test clients.
 
 ## Start locally
 
@@ -28,6 +28,13 @@ In a second shell, `curl.exe -i http://localhost:7071/v1/health` should return H
 | `LUMA_ENTRA_API_CLIENT_ID` | GUID of the API application, the required v2 token audience. |
 | `LUMA_ENTRA_SCOPE` | Delegated API scope name such as `Gallery.Access`, as it appears in `scp`. |
 | `LUMA_CORS_ORIGINS` | Comma-separated exact origins. HTTPS origins and HTTP loopback origins are accepted. Omission disables browser cross-origin access. |
+| `LUMA_PERSISTENCE` | Set to `aws` only with a verified production deployment. |
+| `LUMA_AWS_REGION` | Required region, `eu-north-1`. |
+| `LUMA_DYNAMO_TABLE` | Approved DynamoDB table name. |
+| `LUMA_PHOTO_BUCKET` | Approved private S3 photo bucket. |
+| `LUMA_AWS_ROLE_ARN` | Future federated runtime role. |
+| `LUMA_AWS_TOKEN_FILE` | Absolute path to the existing rotating workload token file supplied by a future approved federation setup. |
+| `LUMA_CURSOR_SECRET` | Shared cursor-signing secret of at least 32 bytes. Inject through protected deployment configuration. |
 
 The validator uses trusted tenant-specific HTTPS JWKS and accepts RS256 with v2 issuer, audience, tenant, expiration, not-before, and delegated scope validation. It resolves users from the verified tenant and object ID pair. It accepts organizational users with an object in the configured tenant, including guests whose resource-tenant token meets the same checks. Consumer-tenant, v1, app-only, and scope-less tokens are rejected. JWKS keys expire after five minutes. Misses and failures can trigger at most one refresh per 30 seconds per process. No request headers or environment switches activate synthetic authentication. [Entra v2 token claims](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference)
 
@@ -36,7 +43,7 @@ The validator uses trusted tenant-specific HTTPS JWKS and accepts RS256 with v2 
 - Public when ready: health, ready gallery listing, and ready photo detail. Valid optional bearer tokens add the viewer’s like state. An invalid supplied bearer token returns `401`.
 - Authenticated: current-user profile, owned photos, liked photos, upload authorization and renewal, owner-only processing status, like, unlike, and owner-only deletion.
 - Clients use `{items,nextCursor}` for collections, `{liked,likeCount}` for like writes, and `{error:{code,message,requestId,fields?}}` for handler errors. Route misses outside the supported handlers can receive the Functions host’s own response.
-- Liveness says whether the process is up. Readiness also requires persistence, storage, and authentication adapters, so the current host always reports `ready:false`.
+- Liveness says whether the process is up. Readiness reflects successful adapter configuration. Missing settings leave the host unready. The liveness endpoint performs no network probe of the configured identity, storage or database.
 
 ```powershell
 .\.venv\Scripts\ruff.exe check .
@@ -44,6 +51,8 @@ The validator uses trusted tenant-specific HTTPS JWKS and accepts RS256 with v2 
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The same locked runtime versions are included in the development lock. Production dependencies are in `requirements.txt`. To update the pinned files deliberately, run the uv commands recorded in their headers, then verify with the above checks. Boto3 is a test dependency for offline signature verification. The S3 adapter accepts a preconfigured client, leaving credential acquisition and deployment composition to a later phase.
+For durable integration tests, extract [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.DownloadingAndRunning.html), install Java 17 or newer, and set `LUMA_DYNAMODB_LOCAL_DIR` to the directory containing its JAR and libraries. Rerun pytest. The fixture starts an isolated in-memory emulator on a temporary loopback port with telemetry disabled. The emulator-backed cases skip when the directory is omitted. The tests generate synthetic keys and never contact cloud storage.
+
+The same locked runtime versions are included in the development lock. Production dependencies in `requirements.txt` include Boto3. To change pins, rerun the uv commands recorded in the lockfile headers and repeat verification. Production uses only the explicitly configured web-identity credential provider. Federation and credential refresh against AWS still require live verification after deployment approval.
 
 [OpenAPI](../docs/openapi.json) · [Frontend API contract](../docs/frontend-api-contract.md) · [Backend architecture](../docs/backend-architecture.md) · [DynamoDB access patterns](../docs/dynamodb-access-patterns.md)

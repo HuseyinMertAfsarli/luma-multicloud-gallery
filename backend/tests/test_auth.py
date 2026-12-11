@@ -8,8 +8,36 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from function_app import host_api
 from luma_api.auth import EntraAuthenticator, SigningKeys
+from luma_api.aws_runtime import aws_settings, build_aws_gallery
 from luma_api.config import load_settings
 from luma_api.errors import ApiError
+
+
+def test_explicit_aws_runtime_uses_only_web_identity(tmp_path, monkeypatch):
+    token = tmp_path / "federation-fixture"
+    token.touch()
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "https://ignored.example.invalid")
+    monkeypatch.setenv("AWS_PROFILE", "ignored-workstation-profile")
+    env = {
+        "LUMA_ENTRA_TENANT_ID": TENANT,
+        "LUMA_ENTRA_API_CLIENT_ID": AUDIENCE,
+        "LUMA_ENTRA_SCOPE": SETTINGS.scope,
+        "LUMA_PERSISTENCE": "aws",
+        "LUMA_AWS_REGION": "eu-north-1",
+        "LUMA_DYNAMO_TABLE": "fixture-photos",
+        "LUMA_PHOTO_BUCKET": "fixture-private",
+        "LUMA_AWS_ROLE_ARN": "arn:aws:iam::000000000000:role/fixture",
+        "LUMA_AWS_TOKEN_FILE": str(token),
+        "LUMA_CURSOR_SECRET": "synthetic application fixture for cursor signing",
+    }
+    gallery = build_aws_gallery(aws_settings(env))
+    for client in (gallery.repository.store.client, gallery.storage.client):
+        assert client.meta.region_name == "eu-north-1"
+        assert "example.invalid" not in client.meta.endpoint_url
+        assert client._request_signer._credentials.method == "assume-role-with-web-identity"
+    assert host_api(env).ready
+    for setting in ("LUMA_AWS_TOKEN_FILE", "LUMA_AWS_ROLE_ARN", "LUMA_CURSOR_SECRET"):
+        assert not host_api({**env, setting: ""}).ready
 
 
 @pytest.mark.parametrize(

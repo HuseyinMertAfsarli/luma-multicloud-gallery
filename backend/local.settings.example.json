@@ -5,6 +5,13 @@
     "LUMA_ENTRA_TENANT_ID": "",
     "LUMA_ENTRA_API_CLIENT_ID": "",
     "LUMA_ENTRA_SCOPE": "Gallery.Access",
-    "LUMA_CORS_ORIGINS": "http://localhost:5173"
+    "LUMA_CORS_ORIGINS": "http://localhost:5173",
+    "LUMA_PERSISTENCE": "",
+    "LUMA_AWS_REGION": "eu-north-1",
+    "LUMA_DYNAMO_TABLE": "",
+    "LUMA_PHOTO_BUCKET": "",
+    "LUMA_AWS_ROLE_ARN": "",
+    "LUMA_AWS_TOKEN_FILE": "",
+    "LUMA_CURSOR_SECRET": ""
   }
 }
