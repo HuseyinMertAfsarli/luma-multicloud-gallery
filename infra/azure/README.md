@@ -1,6 +1,6 @@
 # Azure hosting proposal
 
-Phase 05B.1 initialized the Azure remote backend and reviewed a saved East US 2 plan. Phase 05B.2 passed ARM provider-level validation of an equivalent template. The Azure subscription still has zero application resources. Before provisioning, clear the course cost gate and obtain explicit approval for the exact saved plan and any residual Flex capacity risk. AWS photo storage, processing and the database remain in Stockholm.
+Phase 05B.3 deployed all 12 managed Azure resources in East US 2 and published the backend package. The API remains fail-closed pending production configuration. The Free Static Web App has an active HTTPS hostname and awaits an authorized frontend publication. AWS photo storage, processing and the database remain in Stockholm.
 
 | Terraform components | SKU and boundary |
 | --- | --- |
@@ -26,4 +26,4 @@ terraform '-chdir=infra/azure' validate
 terraform '-chdir=infra/azure' test
 ```
 
-[Preflight and cost assumptions](../../docs/azure-phase05a.md) · [Saved plan and evidence](../../docs/azure-phase05b1.md) · [Final deployment gate](../../docs/azure-phase05b2.md) · [Deployment runbook](DEPLOYMENT.md) · [Cleanup runbook](CLEANUP.md)
+[Azure evidence index](../../docs/evidence/azure/README.md) · [Live deployment and cost evidence](../../docs/evidence/azure/phase05b3.md) · [Deployment runbook](DEPLOYMENT.md) · [Cleanup runbook](CLEANUP.md)

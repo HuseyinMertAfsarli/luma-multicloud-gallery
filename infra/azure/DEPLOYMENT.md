@@ -1,6 +1,6 @@
 # Azure deployment runbook
 
-The Phase 05B.1 plan has been saved and reviewed, and Phase 05B.2 provider-level ARM validation passed. Use the [final deployment gate](../../docs/azure-phase05b2.md) for the exact SHA-256, action counts and pending approvals.
+Phase 05B.3 used the approved East US 2 plan once and deployed the verified Linux backend package. The [deployment evidence](../../docs/evidence/azure/phase05b3.md) records live hostnames, smoke-test results, security controls and the case-only Terraform drift. The original plan and approval are historical. Review and approve any future infrastructure change against the current Azure state.
 
 ## Verify the target and prepare the plan
 
@@ -21,7 +21,7 @@ foreach ($namespace in 'Microsoft.Web','Microsoft.Storage','Microsoft.KeyVault',
 }
 ```
 
-The following plan preparation commands document the process for a replacement plan if it is separately requested. The existing reviewed plan uses suffix `e2luma`. Verify name availability, authorization for the two scoped role assignments and any applicable regional policy.
+The following commands document preparation for a separately requested follow-up plan. The deployed stack uses suffix `e2luma`. Verify the current resources, applicable policy, any new name availability and any planned role assignment changes.
 
 ```powershell
 if (-not (Test-Path infra/azure/azure.backend.hcl)) {
@@ -59,7 +59,7 @@ python backend/build_azure_package.py build/luma-api.zip
 Get-FileHash build/luma-api.zip -Algorithm SHA256
 ```
 
-After separate code deployment authorization, use an Azure RBAC-authenticated deployment with One Deploy on Flex. For an operator smoke deployment, use:
+The initial backend deployment used the verified Linux ZIP with Azure CLI One Deploy, Microsoft Entra authentication and remote build disabled. Both basic publishing policies were verified disabled before and after the upload. After authorization for a future code deployment, the operator procedure is:
 
 ```powershell
 $group = terraform '-chdir=infra/azure' output -raw resource_group

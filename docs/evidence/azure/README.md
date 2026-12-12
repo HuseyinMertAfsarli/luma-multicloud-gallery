@@ -1,0 +1,8 @@
+# Azure evidence index
+
+| Phase | Evidence |
+| --- | --- |
+| 05A | [Subscription preflight, local verification and initial cost model](../../azure-phase05a.md) |
+| 05B.1 | [Subscription preparation, budget and saved-plan review](../../azure-phase05b1.md) |
+| 05B.2 | [Provider-level ARM validation and final deployment gate](../../azure-phase05b2.md) |
+| 05B.3 | [East US 2 deployment and live verification](phase05b3.md) |

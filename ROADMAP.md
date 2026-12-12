@@ -104,18 +104,22 @@ Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](i
 - [x] Register Microsoft.Web, Microsoft.Storage, Microsoft.KeyVault and Microsoft.ManagedIdentity
 - [x] Initialize the separate Azure remote backend and review the saved live plan
 - [x] Validate the equivalent Azure plan at ARM provider level without provisioning
-- [ ] Confirm East US 2 Flex quota or obtain acceptance of the residual risk for one bounded attempt
-- [ ] Confirm course coverage or acceptance of the metered Storage and Key Vault operations
-- [ ] Obtain explicit deployment approval for the exact saved Azure plan
-- [ ] Create resource group
-- [ ] Configure Static Web Apps
-- [ ] Configure Azure Functions
-- [ ] Configure Key Vault
-- [ ] Configure Managed Identity
+- [x] Obtain acceptance of the residual East US 2 Flex capacity risk for one bounded attempt
+- [x] Confirm course clearance for the metered Storage and Key Vault operations
+- [x] Apply the exact approved Azure plan with 12 additions, zero changes and zero destroys
+- [x] Create the Azure resource group
+- [x] Provision Static Web Apps Free and verify the generated HTTPS origin
+- [x] Provision Flex Consumption and deploy the backend package using Entra authentication
+- [x] Verify live Functions routes, health and fail-closed API responses
+- [x] Provision Standard RBAC Key Vault with soft delete and purge protection
+- [x] Verify managed identity and both resource-scoped role assignments
 - [ ] Configure monitoring
-- [ ] Validate Azure infrastructure
+- [x] Verify Azure security settings, remote state and release of the Terraform lock
+- [x] Run a post-deployment drift check and record the case-only service plan reference difference
+- [ ] Reconcile the case-only Terraform comparison before relying on a no-change plan
+- [ ] Publish the production frontend under separate authorization
 
-See the [Phase 05A preflight](docs/azure-phase05a.md), [Phase 05B.1 plan review](docs/azure-phase05b1.md), and [Phase 05B.2 deployment gate](docs/azure-phase05b2.md).
+See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 live verification](docs/evidence/azure/phase05b3.md).
 
 ## Phase 06 - Multi-Cloud Integration
 

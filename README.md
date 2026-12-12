@@ -20,9 +20,9 @@ A photo-sharing project with a verified browser-local demo, a locally tested Azu
 
 ## Project Status
 
-The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads used the locally corrected signing adapter and automatically reached `READY` through private S3 and Lambda. The browser demo remains local. Production release still requires Azure deployment, Azure-to-AWS federation, Entra sign-in verification, a production frontend origin and API connection, GA4, and GitHub Actions OIDC. See the [API contract](docs/frontend-api-contract.md), [AWS evidence](docs/evidence/aws/README.md), [AWS cost model](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
+The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads used the locally corrected signing adapter and automatically reached `READY` through private S3 and Lambda. The browser demo remains local. Production release still requires Azure-to-AWS federation, real Entra sign-in, frontend publication and API integration, GA4, and GitHub Actions OIDC. See the [API contract](docs/frontend-api-contract.md), [AWS evidence](docs/evidence/aws/README.md), [AWS cost model](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
 
-Phase 05B.1 registered the four required Azure providers, verified the USD 5 monthly budget and reviewed a saved East US 2 plan. Phase 05B.2 passed provider-level ARM validation. Azure hosting remains pending course cost clearance and explicit approval of the saved plan, with subscription-specific Flex capacity still uncertain. See the [final deployment gate](docs/azure-phase05b2.md) and [Azure infrastructure and runbooks](infra/azure/README.md).
+Phase 05B.3 deployed Azure hosting in East US 2 and published the backend package with Microsoft Entra authentication. The Functions API returns HTTP 200 with `ready:false` for health and HTTP 503 for data requests while production dependencies are absent. The Free Static Web App responds over HTTPS and awaits a separately authorized frontend deployment. See the [Azure deployment evidence](docs/evidence/azure/phase05b3.md) and [Azure infrastructure and runbooks](infra/azure/README.md).
 
 ## Local frontend
 
