@@ -1,0 +1,15 @@
+{
+  "observed_utc": "2026-12-12T00:51:58.095247+00:00",
+  "source": "AWS Budgets and AWS Free Tier read-only APIs",
+  "plan": "FREE",
+  "plan_status": "ACTIVE",
+  "plan_expiry": "2027-05-20T11:55:36.674000+00:00",
+  "remaining_credit_usd": 176.67,
+  "currency": "USD",
+  "monthly_budget": 5.0,
+  "visible_actual": 0.0,
+  "model_monthly_usd_before_credits": 0.6,
+  "month_start": "2026-12-01T03:00:00+03:00",
+  "billing_delay_possible": true,
+  "budget_email_delivery_unverified": true
+}

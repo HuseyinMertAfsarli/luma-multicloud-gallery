@@ -16,6 +16,8 @@ The backend validates delegated organizational Entra v2 access tokens with an ex
 
 ## Cloud release boundary
 
-Verify S3 origin and IAM restrictions, object ownership, real Entra and AWS federation, processor resource use, signed URL refresh and cleanup before enabling public traffic. Add request-rate and abuse controls before external launch. The local tests exercise DynamoDB Local, offline SigV4 signing and S3 responses simulated by test clients. Photo traffic, STS token exchange and live service behavior remain unverified. Keep signed URLs, tokens and raw image metadata out of logs and analytics.
+The Stockholm AWS application stack includes the private photo bucket, DynamoDB table, image processor Lambda, EventBridge reconciliation, and scoped IAM policies. The local suite exercises DynamoDB Local, offline SigV4 signing, and simulated S3 responses. Phase 04C used temporary AWS operator credentials to exercise both adapters with synthetic records. S3-triggered Lambda processing published versioned, sanitized WebP derivatives for JPEG, PNG, and WebP uploads. The signing client uses the Stockholm S3 endpoint, and the POST policy uses one field per equality condition. The Azure HTTP transport and Entra sign-in remain separate release checks. [AWS inventory and integration evidence](evidence/aws/README.md)
+
+Azure Functions deployment, Entra sign-in, rotating workload federation, the production frontend origin and API connection, GA4, and GitHub Actions OIDC remain open. The Azure host keeps data routes closed without its required production configuration. Verify request-rate and abuse controls before enabling public traffic. Keep signed URLs, tokens and raw image metadata out of logs and analytics.
 
 [API contract](frontend-api-contract.md) ? [DynamoDB access patterns](dynamodb-access-patterns.md) ? [AWS Phase 04A](aws-phase04a.md)

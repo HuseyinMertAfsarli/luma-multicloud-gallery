@@ -1,0 +1,93 @@
+{
+  "recorded_utc": "2026-12-12T00:43:42.720943+00:00",
+  "source": "AWS SDK read-only API responses",
+  "s3": {
+    "bucket": "luma-photos-d67ec4aa3fed",
+    "region": "eu-north-1",
+    "public_access_block": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+    },
+    "ownership": "BucketOwnerEnforced",
+    "encryption": "AES256",
+    "versioning": "Enabled",
+    "policy_public": false,
+    "https_only": true,
+    "cors_origins": [
+      "http://127.0.0.1:5173",
+      "http://localhost:5173"
+    ],
+    "cors_methods": [
+      "POST",
+      "GET"
+    ],
+    "lifecycle_rules": [
+      "abandoned-multipart-originals",
+      "noncurrent-display-versions",
+      "noncurrent-thumbnail-versions"
+    ],
+    "notification": {
+      "event": "s3:ObjectCreated:*",
+      "prefix": "original/",
+      "target": "luma-student-processor"
+    }
+  },
+  "dynamodb": {
+    "table": "luma-student-photos",
+    "status": "ACTIVE",
+    "billing": "PAY_PER_REQUEST",
+    "keys": [
+      "pk (string)",
+      "sk (string)"
+    ],
+    "deletion_protection": true,
+    "encryption": "AWS-owned at rest",
+    "secondary_indexes": 0
+  },
+  "lambda": {
+    "function": "luma-student-processor",
+    "status": "Active",
+    "last_update": "Successful",
+    "runtime": "python3.12",
+    "architecture": "x86_64",
+    "memory_mib": 512,
+    "timeout_seconds": 30,
+    "logged_variable_names": [
+      "LUMA_PHOTO_BUCKET",
+      "LUMA_PHOTO_TABLE",
+      "LUMA_SWEEP_RULE"
+    ],
+    "package_sha256_base64": "KzKIryD7x2/n+UOyhY0BV6+SVQ/gcY06UF4wYV3UeK4=",
+    "role": "luma-student-processor",
+    "maximum_retries": 2,
+    "maximum_event_age_seconds": 900,
+    "invoke_scope": [
+      "photo bucket and account",
+      "reconciliation rule"
+    ]
+  },
+  "eventbridge": {
+    "rule": "luma-student-reconcile",
+    "schedule": "rate(15 minutes)",
+    "target": "luma-student-processor",
+    "enabled": true
+  },
+  "cloudwatch": {
+    "log_group": "/aws/lambda/luma-student-processor",
+    "retention_days": 7
+  },
+  "iam": {
+    "lambda_only_trust": true,
+    "inline_policy": "process-and-reconcile",
+    "scope": "exact table, log group and required S3 object prefixes",
+    "managed_policy_attachments_to_processor": 0,
+    "future_backend_policy_attachments": 0
+  },
+  "application_state": {
+    "key": "aws/terraform.tfstate",
+    "encryption": "AES256",
+    "version_id_present": true
+  }
+}

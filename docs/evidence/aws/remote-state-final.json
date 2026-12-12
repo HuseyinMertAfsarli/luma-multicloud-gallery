@@ -1,0 +1,42 @@
+{
+    "lock_head_status":  {
+                             "bootstrap/terraform.tfstate.tflock":  404,
+                             "aws/terraform.tfstate.tflock":  404
+                         },
+    "observed_utc":  "2026-12-12T10:47:04.4087086+00:00",
+    "source":  "S3 HeadObject, bucket versioning API, Terraform state list and unsaved plan",
+    "addresses":  [
+                      "aws_cloudwatch_event_rule.sweep",
+                      "aws_cloudwatch_event_target.sweep",
+                      "aws_cloudwatch_log_group.processor",
+                      "aws_dynamodb_table.photos",
+                      "aws_iam_policy.future_backend",
+                      "aws_iam_role.processor",
+                      "aws_iam_role_policy.processor",
+                      "aws_lambda_function.processor",
+                      "aws_lambda_function_event_invoke_config.processor",
+                      "aws_lambda_permission.originals",
+                      "aws_lambda_permission.sweep",
+                      "aws_s3_bucket.private",
+                      "aws_s3_bucket_cors_configuration.photos",
+                      "aws_s3_bucket_lifecycle_configuration.photos",
+                      "aws_s3_bucket_notification.originals",
+                      "aws_s3_bucket_ownership_controls.private",
+                      "aws_s3_bucket_policy.https_only",
+                      "aws_s3_bucket_public_access_block.private",
+                      "aws_s3_bucket_server_side_encryption_configuration.private",
+                      "aws_s3_bucket_versioning.private"
+                  ],
+    "address_count":  20,
+    "state":  {
+                  "bootstrap/terraform.tfstate":  {
+                                                      "encryption":  "AES256",
+                                                      "version_id_present":  true
+                                                  },
+                  "aws/terraform.tfstate":  {
+                                                "encryption":  "AES256",
+                                                "version_id_present":  true
+                                            }
+              },
+    "detailed_exit":  0
+}

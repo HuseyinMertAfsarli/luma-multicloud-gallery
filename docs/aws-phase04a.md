@@ -1,5 +1,9 @@
 # AWS Phase 04A preflight and cost model
 
+## Phase 04C deployed cost baseline
+
+The separate Terraform state bucket and the reviewed 20-resource application stack are deployed in Stockholm. The application includes one photo bucket, one on-demand table, one Lambda, one CloudWatch log group with seven-day retention, one 15-minute EventBridge schedule and its target, and the required resource settings and IAM policies. Lambda has no concurrency reservation. The low-traffic estimate below remains approximately USD 0.60 monthly before credits. The refreshed AWS Budgets check showed USD 0.00 in visible actual spend and a USD 5 monthly limit. AWS Free Tier reported an active Free plan and USD 176.67 in remaining credits. Billing data and credit balances can lag. All three budget email contacts are active. Actual alert delivery remains unverified. [Timestamped cost snapshot](evidence/aws/cost-final.json)
+
 ## Account checks on 11 December 2026
 
 - AWS CLI 2.43.4 successfully called STS using the existing short-lived console login. The configured region is `eu-north-1`. The read-only EC2 availability-zone check succeeded there and returned three zones. The same check in `eu-west-1` returned `UnauthorizedOperation` with an explicit Organizations SCP denial. This only tested the specific regional call. S3, DynamoDB, Lambda and IAM inventory queries succeeded and returned no matching Luma buckets, tables, functions or roles. No AWS resource was created or modified.

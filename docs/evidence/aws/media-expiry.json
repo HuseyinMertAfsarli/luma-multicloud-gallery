@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "observed_utc": "2026-12-12T01:00:52.338029+00:00",
+  "source": "same signed S3 GET before and after its 120-second lifetime",
+  "before_expiry": 200,
+  "after_expiry": 403,
+  "s3_code": "AccessDenied",
+  "s3_reason": "Request has expired"
+}

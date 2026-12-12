@@ -200,7 +200,11 @@ def test_sigv4_policy_is_generated_offline(api, monkeypatch, tmp_path):
     policy = json.loads(base64.b64decode(signed.fields["policy"]))
     assert {"key": "original/fixture"} in policy["conditions"]
     assert {"bucket": "fixture-bucket"} in policy["conditions"]
-    assert {"Content-Type": "image/webp", "x-amz-meta-luma-generation": "1"} in policy["conditions"]
+    assert {"Content-Type": "image/webp"} in policy["conditions"]
+    assert {"x-amz-meta-luma-generation": "1"} in policy["conditions"]
+    assert all(
+        len(condition) == 1 for condition in policy["conditions"] if isinstance(condition, dict)
+    )
     assert ["content-length-range", 1, MAX_BYTES] in policy["conditions"]
     assert "expiration" in policy and "acl" not in signed.fields
     media = storage.media("display/fixture/1.webp", now)

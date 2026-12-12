@@ -1,0 +1,568 @@
+{
+  "checks": {
+    "auto_jpeg": {
+      "evidence": {
+        "database_status": "ready",
+        "derivatives": {
+          "display": {
+            "anonymous": 403,
+            "exif_gps_xmp_stripped": true,
+            "format": "WEBP",
+            "size": [
+              94,
+              2048
+            ],
+            "versioned": true
+          },
+          "thumbnail": {
+            "anonymous": 403,
+            "exif_gps_xmp_stripped": true,
+            "format": "WEBP",
+            "size": [
+              41,
+              900
+            ],
+            "versioned": true
+          }
+        },
+        "original_anonymous": 403,
+        "original_version_matched": true,
+        "post_status": 204,
+        "ready_utc": "2026-12-12T00:55:28.041720Z",
+        "regional_s3_hostname": "luma-photos-d67ec4aa3fed.s3.eu-north-1.amazonaws.com",
+        "signed_get_ttl_seconds": 120,
+        "source": "S3 ObjectCreated POST and the deployed Lambda; no direct invocation",
+        "source_format": "JPEG",
+        "uploaded_utc": "2026-12-12T00:55:25.641778+00:00"
+      },
+      "recorded_utc": "2026-12-12T00:55:32.461880+00:00",
+      "status": "passed"
+    },
+    "auto_png": {
+      "evidence": {
+        "database_status": "ready",
+        "derivatives": {
+          "display": {
+            "anonymous": 403,
+            "exif_gps_xmp_stripped": true,
+            "format": "WEBP",
+            "size": [
+              94,
+              2048
+            ],
+            "versioned": true
+          },
+          "thumbnail": {
+            "anonymous": 403,
+            "exif_gps_xmp_stripped": true,
+            "format": "WEBP",
+            "size": [
+              41,
+              900
+            ],
+            "versioned": true
+          }
+        },
+        "original_anonymous": 403,
+        "original_version_matched": true,
+        "post_status": 204,
+        "ready_utc": "2026-12-12T00:55:35.744312Z",
+        "regional_s3_hostname": "luma-photos-d67ec4aa3fed.s3.eu-north-1.amazonaws.com",
+        "signed_get_ttl_seconds": 120,
+        "source": "S3 ObjectCreated POST and the deployed Lambda; no direct invocation",
+        "source_format": "PNG",
+        "uploaded_utc": "2026-12-12T00:55:33.574251+00:00"
+      },
+      "recorded_utc": "2026-12-12T00:55:39.375760+00:00",
+      "status": "passed"
+    },
+    "auto_webp": {
+      "evidence": {
+        "database_status": "ready",
+        "derivatives": {
+          "display": {
+            "anonymous": 403,
+            "exif_gps_xmp_stripped": true,
+            "format": "WEBP",
+            "size": [
+              94,
+              2048
+            ],
+            "versioned": true
+          },
+          "thumbnail": {
+            "anonymous": 403,
+            "exif_gps_xmp_stripped": true,
+            "format": "WEBP",
+            "size": [
+              41,
+              900
+            ],
+            "versioned": true
+          }
+        },
+        "original_anonymous": 403,
+        "original_version_matched": true,
+        "post_status": 204,
+        "ready_utc": "2026-12-12T00:55:42.644375Z",
+        "regional_s3_hostname": "luma-photos-d67ec4aa3fed.s3.eu-north-1.amazonaws.com",
+        "signed_get_ttl_seconds": 120,
+        "source": "S3 ObjectCreated POST and the deployed Lambda; no direct invocation",
+        "source_format": "WEBP",
+        "uploaded_utc": "2026-12-12T00:55:40.575002+00:00"
+      },
+      "recorded_utc": "2026-12-12T00:55:46.241920+00:00",
+      "status": "passed"
+    },
+    "cleanup_synthetic_only": {
+      "evidence": {
+        "exact_object_versions_deleted": 9,
+        "objects_deleted_by_exact_version_only": true,
+        "other_bucket_versions_or_markers_untouched": 0,
+        "pending_jobs_in_bounded_queue_read": 0,
+        "pending_registered_jobs": 0,
+        "profile_and_zero_quota_rows_removed": 9,
+        "published_synthetic_photos_remaining": 0,
+        "registered_fixtures": 36,
+        "registered_jobs_acknowledged_after_verification": 32,
+        "remaining_test_object_versions": 0,
+        "retained_idempotency_rows": 35,
+        "retained_tombstones": 35
+      },
+      "recorded_utc": "2026-12-12T10:48:46.886297+00:00",
+      "status": "passed"
+    },
+    "ddb_atomic_quota_and_expiry": {
+      "evidence": {
+        "accepted": 1,
+        "attempts_at_last_slot": 2,
+        "quota_used_at_limit": 20,
+        "used_after_expiry": 19
+      },
+      "recorded_utc": "2026-12-12T00:42:40.734960+00:00",
+      "status": "passed"
+    },
+    "ddb_gallery_pagination_category": {
+      "evidence": {
+        "one_item_pages": 3,
+        "owner_gallery": true,
+        "ready_photos": 3,
+        "street_filter_results": 1
+      },
+      "recorded_utc": "2026-12-12T00:55:49.003553+00:00",
+      "status": "passed"
+    },
+    "ddb_idempotent_and_concurrent_likes": {
+      "evidence": {
+        "concurrent_likes": 5,
+        "concurrent_unlikes": 5,
+        "duplicate_like_count": 1,
+        "duplicate_unlike_count": 0,
+        "final_count": 0
+      },
+      "recorded_utc": "2026-12-12T00:55:52.466862+00:00",
+      "status": "passed"
+    },
+    "ddb_profile_reservation_owner_listing": {
+      "evidence": {
+        "idempotent_reservation": true,
+        "other_view_status": 404,
+        "owner_listing": true,
+        "synthetic_profiles": 5
+      },
+      "recorded_utc": "2026-12-12T00:42:09.381750+00:00",
+      "status": "passed"
+    },
+    "ddb_renewal_lease_and_tombstone": {
+      "evidence": {
+        "duplicate_claim_rejected": true,
+        "foreign_delete": 403,
+        "idempotent_tombstone": true,
+        "renewed_generation": 2,
+        "stale_generation_rejected": true,
+        "stale_lease_cannot_publish": true
+      },
+      "recorded_utc": "2026-12-12T00:42:44.086338+00:00",
+      "status": "passed"
+    },
+    "lambda_excess-edge": {
+      "evidence": {
+        "derivatives_created": false,
+        "lambda_result": "failed",
+        "public_detail": 404,
+        "s3_status": 204
+      },
+      "recorded_utc": "2026-12-12T00:56:10.772159+00:00",
+      "status": "passed"
+    },
+    "lambda_invalid-content": {
+      "evidence": {
+        "derivatives_created": false,
+        "lambda_result": "failed",
+        "public_detail": 404,
+        "s3_status": 204
+      },
+      "recorded_utc": "2026-12-12T00:56:05.540397+00:00",
+      "status": "passed"
+    },
+    "lambda_safe_log_and_outcome_evidence": {
+      "evidence": {
+        "manual_replay_not_started_at_sampling": true,
+        "observed_lambda_records": {
+          "platform_report": 7,
+          "platform_start": 7
+        },
+        "sample_contains_no_signed_urls_access_keys_or_synthetic_metadata": true
+      },
+      "recorded_utc": "2026-12-12T00:56:32.996424+00:00",
+      "status": "passed"
+    },
+    "lambda_secondary_replay_and_late_delete": {
+      "evidence": {
+        "deleted_photo_not_resurrected": true,
+        "late_original_removed": true,
+        "manual_secondary_replays": 2,
+        "ready_revision_and_derivatives_unchanged_on_replay": true
+      },
+      "recorded_utc": "2026-12-12T00:56:35.691276+00:00",
+      "status": "passed"
+    },
+    "lambda_wrong-actual-mime": {
+      "evidence": {
+        "derivatives_created": false,
+        "lambda_result": "failed",
+        "public_detail": 404,
+        "s3_status": 204
+      },
+      "recorded_utc": "2026-12-12T00:56:16.210248+00:00",
+      "status": "passed"
+    },
+    "policy_changed-mime": {
+      "evidence": {
+        "object_created": false,
+        "s3_code": "AccessDenied",
+        "s3_status": 403
+      },
+      "recorded_utc": "2026-12-12T00:56:00.342097+00:00",
+      "status": "passed"
+    },
+    "policy_oversize": {
+      "evidence": {
+        "object_created": false,
+        "s3_code": "EntityTooLarge",
+        "s3_status": 400
+      },
+      "recorded_utc": "2026-12-12T00:55:58.652890+00:00",
+      "status": "passed"
+    },
+    "reconciliation_partial_seed": {
+      "evidence": {
+        "due_cleanup_job_exists": true,
+        "synthetic_partial_derivative_version_seeded": true
+      },
+      "recorded_utc": "2026-12-12T00:51:47.104934+00:00",
+      "status": "passed"
+    },
+    "reconciliation_pending_seed": {
+      "evidence": {
+        "due_job_present": true,
+        "pending_record_seeded": true,
+        "schedule_changed": false
+      },
+      "recorded_utc": "2026-12-12T00:42:44.739612+00:00",
+      "status": "passed"
+    },
+    "reconciliation_scheduled_expiry": {
+      "evidence": {
+        "expired_utc": "2026-12-12T00:51:30.660638Z",
+        "quota_released": true,
+        "scheduled_expiry_observed_without_mutating_read": true
+      },
+      "recorded_utc": "2026-12-12T00:57:30.935393+00:00",
+      "status": "passed"
+    },
+    "reconciliation_scheduled_partial_cleanup": {
+      "evidence": {
+        "exact_removal_time_unobserved": true,
+        "fixture_jobs_remaining": 0,
+        "partial_versions_remaining": 0,
+        "previous_observation_timed_out": true,
+        "ready_derivative_preserved": true,
+        "source": "Post-timeout S3 version listing, DynamoDB tombstone and work checks, EventBridge rule metrics and Lambda log samples"
+      },
+      "recorded_utc": "2026-12-12T10:47:45.233530+00:00",
+      "status": "passed"
+    },
+    "s3_exact_origin_cors": {
+      "evidence": {
+        "allowed_origins": [
+          "http://localhost:5173",
+          "http://127.0.0.1:5173"
+        ],
+        "unconfigured_https_origin_status": 403
+      },
+      "recorded_utc": "2026-12-12T00:46:33.925513+00:00",
+      "status": "passed"
+    },
+    "s3_stale_generation": {
+      "evidence": {
+        "only_current_version_bound": true,
+        "published_generation": 2,
+        "stale_post_accepted_by_s3_not_published": true
+      },
+      "recorded_utc": "2026-12-12T00:56:32.081994+00:00",
+      "status": "passed"
+    }
+  },
+  "endpoint_observation": "Initial forms received TemporaryRedirect. A regional retry reached S3 policy validation and exposed the multi-field equality rule. The authorized locally corrected signer was tested against the unchanged deployed stack.",
+  "prior_attempts": {
+    "initial_sdk_default_endpoint": {
+      "auto_jpeg": {
+        "evidence": {
+          "assertion": "valid POST refused (307 TemporaryRedirect)",
+          "line": 272,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:51:48.211350+00:00",
+        "status": "failed"
+      },
+      "auto_png": {
+        "evidence": {
+          "assertion": "valid POST refused (307 TemporaryRedirect)",
+          "line": 272,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:51:49.401724+00:00",
+        "status": "failed"
+      },
+      "auto_webp": {
+        "evidence": {
+          "assertion": "valid POST refused (307 TemporaryRedirect)",
+          "line": 272,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:51:50.836546+00:00",
+        "status": "failed"
+      },
+      "ddb_gallery_pagination_category": {
+        "evidence": {
+          "line": 324,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:51:50.928038+00:00",
+        "status": "failed"
+      },
+      "ddb_idempotent_and_concurrent_likes": {
+        "evidence": {
+          "code": "PHOTO_NOT_FOUND",
+          "line": 395,
+          "type": "ApiError"
+        },
+        "recorded_utc": "2026-12-12T00:51:51.026242+00:00",
+        "status": "failed"
+      },
+      "lambda_excess-edge": {
+        "evidence": {
+          "assertion": "invalid fixture POST unexpectedly rejected (307 TemporaryRedirect)",
+          "line": 313,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:52:00.350197+00:00",
+        "status": "failed"
+      },
+      "lambda_invalid-content": {
+        "evidence": {
+          "assertion": "invalid fixture POST unexpectedly rejected (307 TemporaryRedirect)",
+          "line": 313,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:51:58.640307+00:00",
+        "status": "failed"
+      },
+      "lambda_safe_log_and_outcome_evidence": {
+        "evidence": {
+          "line": 419,
+          "type": "ValueError"
+        },
+        "recorded_utc": "2026-12-12T00:52:07.131490+00:00",
+        "status": "failed"
+      },
+      "lambda_secondary_replay_and_late_delete": {
+        "evidence": {
+          "reason": "automatic S3 processing was not verified first"
+        },
+        "recorded_utc": "2026-12-12T00:52:07.133594+00:00",
+        "status": "skipped"
+      },
+      "lambda_wrong-actual-mime": {
+        "evidence": {
+          "assertion": "invalid fixture POST unexpectedly rejected (307 TemporaryRedirect)",
+          "line": 313,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:52:02.093333+00:00",
+        "status": "failed"
+      },
+      "policy_changed-mime": {
+        "evidence": {
+          "assertion": "policy unexpectedly accepted (307)",
+          "line": 303,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:51:57.076117+00:00",
+        "status": "failed"
+      },
+      "policy_oversize": {
+        "evidence": {
+          "line": 1347,
+          "type": "URLError"
+        },
+        "recorded_utc": "2026-12-12T00:51:55.617798+00:00",
+        "status": "failed"
+      },
+      "s3_stale_generation": {
+        "evidence": {
+          "assertion": "generation-one POST failed before Lambda",
+          "line": 360,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:52:07.074450+00:00",
+        "status": "failed"
+      }
+    },
+    "regional_before_signer_fix": {
+      "auto_jpeg": {
+        "evidence": {
+          "assertion": "valid POST refused (400 InvalidPolicyDocument)",
+          "line": 280,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:52:58.556143+00:00",
+        "status": "failed"
+      },
+      "auto_png": {
+        "evidence": {
+          "assertion": "valid POST refused (400 InvalidPolicyDocument)",
+          "line": 280,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:00.175619+00:00",
+        "status": "failed"
+      },
+      "auto_webp": {
+        "evidence": {
+          "assertion": "valid POST refused (400 InvalidPolicyDocument)",
+          "line": 280,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:02.113551+00:00",
+        "status": "failed"
+      },
+      "ddb_gallery_pagination_category": {
+        "evidence": {
+          "line": 333,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:02.240897+00:00",
+        "status": "failed"
+      },
+      "ddb_idempotent_and_concurrent_likes": {
+        "evidence": {
+          "code": "PHOTO_NOT_FOUND",
+          "line": 395,
+          "type": "ApiError"
+        },
+        "recorded_utc": "2026-12-12T00:53:02.363069+00:00",
+        "status": "failed"
+      },
+      "lambda_excess-edge": {
+        "evidence": {
+          "assertion": "invalid fixture POST unexpectedly rejected (400 InvalidPolicyDocument)",
+          "line": 322,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:14.751468+00:00",
+        "status": "failed"
+      },
+      "lambda_invalid-content": {
+        "evidence": {
+          "assertion": "invalid fixture POST unexpectedly rejected (400 InvalidPolicyDocument)",
+          "line": 322,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:12.737368+00:00",
+        "status": "failed"
+      },
+      "lambda_safe_log_and_outcome_evidence": {
+        "evidence": {
+          "line": 428,
+          "type": "ValueError"
+        },
+        "recorded_utc": "2026-12-12T00:53:23.247706+00:00",
+        "status": "failed"
+      },
+      "lambda_secondary_replay_and_late_delete": {
+        "evidence": {
+          "reason": "automatic S3 processing was not verified first"
+        },
+        "recorded_utc": "2026-12-12T00:53:23.248706+00:00",
+        "status": "skipped"
+      },
+      "lambda_wrong-actual-mime": {
+        "evidence": {
+          "assertion": "invalid fixture POST unexpectedly rejected (400 InvalidPolicyDocument)",
+          "line": 322,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:17.000882+00:00",
+        "status": "failed"
+      },
+      "policy_changed-mime": {
+        "evidence": {
+          "assertion": "unexpected policy error InvalidPolicyDocument",
+          "line": 313,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:10.734591+00:00",
+        "status": "failed"
+      },
+      "policy_oversize": {
+        "evidence": {
+          "assertion": "unexpected policy error InvalidPolicyDocument",
+          "line": 313,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:08.703735+00:00",
+        "status": "failed"
+      },
+      "s3_stale_generation": {
+        "evidence": {
+          "assertion": "generation-one POST failed before Lambda",
+          "line": 369,
+          "type": "AssertionError"
+        },
+        "recorded_utc": "2026-12-12T00:53:23.232369+00:00",
+        "status": "failed"
+      }
+    },
+    "scheduled_poll_timeout": {
+      "evidence": {
+        "assertion": "bounded polling deadline elapsed",
+        "line": 145,
+        "type": "AssertionError"
+      },
+      "recorded_utc": "2026-12-12T10:39:13.103814+00:00",
+      "status": "failed"
+    }
+  },
+  "regional_policy_diagnostic": {
+    "code": "InvalidPolicyDocument",
+    "grouped_fields": [
+      "Content-Type",
+      "x-amz-meta-luma-generation"
+    ],
+    "http": 400,
+    "reason": "Simple-Conditions must have exactly one property specified"
+  },
+  "source": "Production adapters, signed S3 HTTP, and deployed AWS API reads"
+}

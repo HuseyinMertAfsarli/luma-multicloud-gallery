@@ -78,8 +78,13 @@ def build_aws_gallery(settings: AwsSettings) -> Gallery:
     )
     session.set_default_client_config(config)
     aws = boto3.Session(botocore_session=session, region_name=REGION)
+    s3 = aws.client(
+        "s3",
+        endpoint_url=f"https://s3.{REGION}.amazonaws.com",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
     return Gallery(
         DynamoRepository(aws.client("dynamodb"), settings.table),
-        S3Storage(aws.client("s3", config=Config(signature_version="s3v4")), settings.bucket),
+        S3Storage(s3, settings.bucket),
         settings.cursor_key,
     )

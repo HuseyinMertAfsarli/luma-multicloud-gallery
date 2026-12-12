@@ -1,0 +1,31 @@
+{
+  "observed_utc": "2026-12-12T10:46:45.212582+00:00",
+  "source": "AWS Budgets, Free Tier and User Notifications read-only APIs",
+  "plan": "FREE",
+  "plan_status": "ACTIVE",
+  "plan_expiry": "2027-05-20T11:55:36.674000+00:00",
+  "remaining_credit_usd": 176.67,
+  "currency": "USD",
+  "monthly_budget": 5.0,
+  "visible_actual": 0.0,
+  "email_contacts": [
+    {
+      "type": "ACTUAL",
+      "threshold_percent": 100.0,
+      "all_email_contacts_active": true
+    },
+    {
+      "type": "ACTUAL",
+      "threshold_percent": 85.0,
+      "all_email_contacts_active": true
+    },
+    {
+      "type": "FORECASTED",
+      "threshold_percent": 100.0,
+      "all_email_contacts_active": true
+    }
+  ],
+  "model_monthly_usd_before_credits": 0.6,
+  "billing_delay_possible": true,
+  "budget_email_delivery_unverified": true
+}

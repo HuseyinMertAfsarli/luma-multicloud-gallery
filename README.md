@@ -1,13 +1,13 @@
 ﻿# Luma - Multi-Cloud Photo Sharing Platform
 
-A photo-sharing project with a verified browser-local demo, a locally tested Azure Functions API, and an AWS photo pipeline prepared for deployment review.
+A photo-sharing project with a verified browser-local demo, a locally tested Azure Functions API, and a deployed AWS photo pipeline.
 
 ## Implemented local demo
 
 - Browse, search, filter, and like sample and local photos.
 - Publish browser-generated display copies, manage a local profile, and clear local photos and likes.
 
-## Planned cloud infrastructure
+## Cloud infrastructure
 
 - Azure Static Web Apps
 - Azure Functions
@@ -20,7 +20,7 @@ A photo-sharing project with a verified browser-local demo, a locally tested Azu
 
 ## Project Status
 
-Production remains unavailable pending deployment and end-to-end verification of Entra authentication, cross-cloud federation, private media, and analytics. The Phase 04A AWS stack, durable adapters, and image pipeline are verified locally. No AWS resources have been deployed for Luma. See the [API contract](docs/frontend-api-contract.md), [Phase 04A preflight and cost estimate](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
+The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads used the locally corrected signing adapter and automatically reached `READY` through private S3 and Lambda. The browser demo remains local. Production release still requires Azure deployment, Azure-to-AWS federation, Entra sign-in verification, a production frontend origin and API connection, GA4, and GitHub Actions OIDC. See the [API contract](docs/frontend-api-contract.md), [AWS evidence](docs/evidence/aws/README.md), [AWS cost model](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
 
 ## Local frontend
 
@@ -39,6 +39,6 @@ Open `http://localhost:5173` and select **Open local demo**. See the [frontend g
 
 The Azure Functions v2 API includes Entra JWT validation and photo, like, and upload workflows. Durable mode requires explicit AWS and Entra configuration, including a rotating workload token supplied by a future federation setup. The default local host keeps data routes closed. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md).
 
-## AWS deployment preparation
+## AWS deployment
 
-The [AWS stack runbook](infra/aws/README.md) covers local Terraform validation and the separately approved Phase 04B bootstrap and plan. The [state bootstrap guide](infra/bootstrap/README.md) covers locking, recovery, and removal. The [Lambda guide](functions/image_processor/README.md) covers the reproducible Linux package.
+The [AWS stack runbook](infra/aws/README.md) records the reviewed plan, deployment, and verification. The [state bootstrap guide](infra/bootstrap/README.md) covers locking, recovery, and removal. The [Lambda guide](functions/image_processor/README.md) covers the reproducible Linux package.

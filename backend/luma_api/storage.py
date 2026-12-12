@@ -59,11 +59,16 @@ class S3Storage:
             "Content-Type": photo.draft.content_type,
             "x-amz-meta-luma-generation": str(photo.upload_generation),
         }
+        # S3 accepts one property per exact-match condition.
+        conditions: list[dict[str, str] | list[str | int]] = [
+            {name: value} for name, value in fields.items()
+        ]
+        conditions.append(["content-length-range", 1, min(MAX_BYTES, photo.draft.size)])
         post = self.client.generate_presigned_post(
             Bucket=self.bucket,
             Key=photo.original_key,
             Fields=fields,
-            Conditions=[fields, ["content-length-range", 1, min(MAX_BYTES, photo.draft.size)]],
+            Conditions=conditions,
             ExpiresIn=remaining,
         )
         return UploadForm(post["url"], post["fields"])

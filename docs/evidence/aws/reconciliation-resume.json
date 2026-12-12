@@ -1,0 +1,77 @@
+{
+  "observed_utc": "2026-12-12T10:46:09.257788+00:00",
+  "source": "AWS STS, S3 version listing, DynamoDB consistent reads, EventBridge CloudWatch metrics and bounded Lambda log samples",
+  "approved_account": true,
+  "login_source": "login",
+  "region": "eu-north-1",
+  "partial_seeded_utc": "2026-12-12T00:51:47.103932+00:00",
+  "partial_versions_remaining": 0,
+  "test_record_status": "deleted",
+  "pending_fixture_jobs": [],
+  "registered_jobs_by_kind": {},
+  "bounded_queue_read_complete": true,
+  "ready_photo_and_derivative_preserved": true,
+  "log_summary": {
+    "first_hour": {
+      "counts": {
+        "platform_reports": 11
+      },
+      "bounded_page_only": true
+    },
+    "last_hour": {
+      "counts": {
+        "platform_reports": 2
+      },
+      "bounded_page_only": true
+    }
+  },
+  "rule_invocation_datapoints": 40,
+  "rule_invocations_sum": 40,
+  "detailed_observation": {
+    "observed_utc": "2026-12-12T10:48:13.708928+00:00",
+    "source": "CloudWatch Logs filtered for reconciliation deferrals and timeouts, and AWS/Events Invocations for the deployed rule",
+    "initial_two_hours_deferrals": {
+      "utc": [],
+      "complete_within_bound": true
+    },
+    "initial_two_hours_timeouts": {
+      "utc": [],
+      "complete_within_bound": true
+    },
+    "initial_scheduled_invocations": [
+      {
+        "minute_utc": "2026-12-12T00:51:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T01:06:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T01:21:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T01:36:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T01:51:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T02:06:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T02:21:00+00:00",
+        "count": 1
+      },
+      {
+        "minute_utc": "2026-12-12T02:36:00+00:00",
+        "count": 1
+      }
+    ],
+    "successful_cleanup_timestamp": "not emitted by the deployed cleanup handler"
+  }
+}

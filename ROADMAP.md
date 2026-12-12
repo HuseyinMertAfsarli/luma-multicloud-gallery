@@ -77,19 +77,23 @@ Cloud release requires real authentication, API, private media, and processing a
 - [x] Migrate the seven bootstrap resources to the encrypted S3 state key
 - [x] Verify live S3 lock acquisition, contention, and release
 - [x] Generate and review the live AWS application plan
-- [ ] Approve the AWS application plan for deployment
-- [ ] Configure IAM permissions
-- [ ] Create private S3 bucket
-- [ ] Create DynamoDB tables
-- [ ] Create Lambda function
-- [ ] Configure S3 event notification
-- [ ] Configure CloudWatch logs
-- [ ] Validate AWS infrastructure
-- [ ] Verify live photo uploads and processing
+- [x] Approve and apply the exact 20-resource AWS application plan
+- [x] Verify the Lambda execution role and scoped IAM policies
+- [x] Create and verify the private photo S3 bucket
+- [x] Create and verify the on-demand DynamoDB table
+- [x] Deploy and verify the Lambda function and package hash
+- [x] Verify the original-prefix S3 event notification
+- [x] Verify the EventBridge target and seven-day CloudWatch log retention
+- [x] Verify all 20 remote-state addresses, no infrastructure drift, and no active orphan locks
+- [x] Verify automatic S3-to-Lambda processing for synthetic JPEG, PNG, and WebP uploads
+- [x] Verify private versioned media, signed reads, and image validation against AWS
+- [x] Verify live DynamoDB transaction and ownership behavior through the direct adapters
+- [x] Verify scheduled reservation expiry and partial-output removal while protecting a ready photo
+- [x] Remove synthetic media and completed work while retaining tombstones and idempotency records
 
 Phase 04A acceptance covers local implementation and verification. See the [preflight, limits, and deployment blockers](docs/aws-phase04a.md).
 
-Phase 04B.2 evidence and remaining deployment gates are recorded in the [AWS runbook](infra/aws/README.md).
+Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](infra/aws/README.md) and [AWS evidence index](docs/evidence/aws/README.md).
 
 ## Phase 05 - Azure Infrastructure
 
