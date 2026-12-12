@@ -37,7 +37,9 @@ def test_explicit_aws_runtime_uses_only_web_identity(tmp_path, monkeypatch):
         assert client._request_signer._credentials.method == "assume-role-with-web-identity"
     assert gallery.storage.client.meta.endpoint_url == "https://s3.eu-north-1.amazonaws.com"
     assert gallery.storage.client.meta.config.s3["addressing_style"] == "virtual"
-    assert host_api(env).ready
+    # The explicit file-based adapter remains usable for local tooling. The
+    # production Functions composition only enables the managed identity path.
+    assert not host_api(env).ready
     for setting in ("LUMA_AWS_TOKEN_FILE", "LUMA_AWS_ROLE_ARN", "LUMA_CURSOR_SECRET"):
         assert not host_api({**env, setting: ""}).ready
 

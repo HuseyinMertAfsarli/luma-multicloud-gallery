@@ -53,13 +53,57 @@ variable "location" {
   default = "eastus2"
 }
 
+variable "production_integration" {
+  description = "Enable only after the workload trust, delegated API and Key Vault reference have been verified."
+  type = object({
+    entra_api_client_id = string
+    entra_scope         = string
+    aws_role_arn        = string
+    aws_table           = string
+    aws_bucket          = string
+    workload_audience   = string
+    workload_subject    = string
+  })
+  default = null
+  validation {
+    condition = var.production_integration == null ? true : alltrue([
+      can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.production_integration.entra_api_client_id)),
+      can(regex("^api://[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.production_integration.workload_audience)),
+      can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.production_integration.workload_subject)),
+      var.production_integration.workload_audience != "api://${var.production_integration.entra_api_client_id}",
+      can(regex("^[A-Za-z][A-Za-z0-9._-]{0,127}$", var.production_integration.entra_scope)),
+      can(regex("^arn:aws:iam::[0-9]{12}:role/luma-student-azure-runtime$", var.production_integration.aws_role_arn)),
+      can(regex("^[A-Za-z0-9_.-]{3,255}$", var.production_integration.aws_table)),
+      can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.production_integration.aws_bucket)),
+    ])
+    error_message = "Use the verified Entra and AWS integration coordinates with separate user and workload audiences."
+  }
+}
+
 locals {
-  name          = "luma-student-${var.suffix}"
-  storage_name  = "lumafunc${var.suffix}"
-  package_name  = "function-packages"
-  tags          = { Project = "luma", Environment = "student" }
-  frontend_url  = "https://${azapi_resource.frontend.output.properties.defaultHostname}"
-  cursor_secret = "luma-cursor-signing"
+  name             = "luma-student-${var.suffix}"
+  storage_name     = "lumafunc${var.suffix}"
+  package_name     = "function-packages"
+  tags             = { Project = "luma", Environment = "student" }
+  frontend_url     = "https://${azapi_resource.frontend.output.properties.defaultHostname}"
+  cursor_secret    = "luma-cursor-signing"
+  cursor_reference = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.functions.vault_uri}secrets/${local.cursor_secret}/)"
+  production_settings = var.production_integration == null ? {} : {
+    LUMA_PERSISTENCE           = "aws"
+    LUMA_AWS_REGION            = "eu-north-1"
+    LUMA_AWS_CREDENTIAL_SOURCE = "azure_managed_identity"
+    LUMA_AWS_ROLE_ARN          = var.production_integration.aws_role_arn
+    LUMA_DYNAMO_TABLE          = var.production_integration.aws_table
+    LUMA_PHOTO_BUCKET          = var.production_integration.aws_bucket
+    LUMA_AWS_WORKLOAD_AUDIENCE = var.production_integration.workload_audience
+    LUMA_AWS_WORKLOAD_SUBJECT  = var.production_integration.workload_subject
+    LUMA_AZURE_MI_CLIENT_ID    = azurerm_user_assigned_identity.functions.client_id
+    LUMA_AZURE_MI_PRINCIPAL_ID = azurerm_user_assigned_identity.functions.principal_id
+    LUMA_ENTRA_TENANT_ID       = var.tenant_id
+    LUMA_ENTRA_API_CLIENT_ID   = var.production_integration.entra_api_client_id
+    LUMA_ENTRA_SCOPE           = var.production_integration.entra_scope
+    LUMA_CURSOR_SECRET         = local.cursor_reference
+  }
 }
 
 resource "azurerm_resource_group" "luma" {
@@ -173,7 +217,8 @@ resource "azapi_resource" "api" {
   body = {
     kind = "functionapp,linux"
     properties = {
-      serverFarmId              = azurerm_service_plan.functions.id
+      # The Sites API serializes this type segment in lowercase.
+      serverFarmId              = replace(azurerm_service_plan.functions.id, "/[/]serverFarms[/]/", "/serverfarms/")
       reserved                  = true
       httpsOnly                 = true
       keyVaultReferenceIdentity = azurerm_user_assigned_identity.functions.id
@@ -198,12 +243,12 @@ resource "azapi_resource" "api" {
         minTlsVersion    = "1.2"
         scmMinTlsVersion = "1.2"
         ftpsState        = "Disabled"
-        appSettings = [
+        appSettings = concat([
           { name = "AzureWebJobsStorage__accountName", value = local.storage_name },
           { name = "AzureWebJobsStorage__credential", value = "managedidentity" },
           { name = "AzureWebJobsStorage__clientId", value = azurerm_user_assigned_identity.functions.client_id },
           { name = "LUMA_CORS_ORIGINS", value = local.frontend_url },
-        ]
+        ], [for name, value in local.production_settings : { name = name, value = value }])
       }
     }
   }
@@ -227,5 +272,5 @@ output "function_name" { value = azapi_resource.api.name }
 output "static_site_name" { value = azapi_resource.frontend.name }
 output "vault_name" { value = azurerm_key_vault.functions.name }
 output "cursor_secret_reference" {
-  value = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.functions.vault_uri}secrets/${local.cursor_secret}/)"
+  value = local.cursor_reference
 }

@@ -116,13 +116,17 @@ Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](i
 - [ ] Configure monitoring
 - [x] Verify Azure security settings, remote state and release of the Terraform lock
 - [x] Run a post-deployment drift check and record the case-only service plan reference difference
-- [ ] Reconcile the case-only Terraform comparison before relying on a no-change plan
+- [x] Normalize the Azure service plan ID type segment and verify a live no-change plan
 - [ ] Publish the production frontend under separate authorization
 
 See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 live verification](docs/evidence/azure/phase05b3.md).
 
 ## Phase 06 - Multi-Cloud Integration
 
+- [x] Prepare and locally test the managed identity, refreshable STS and Key Vault integration
+- [x] Save and review the proposed Entra workload audience plan
+- [ ] Approve and provision the dedicated workload audience and managed identity app-role assignment
+- [ ] Verify live workload claims, plan the exact AWS role trust, and verify the intended resource access
 - [ ] Validate secure Azure-to-AWS authentication
 - [ ] Connect backend to DynamoDB
 - [ ] Implement private S3 upload

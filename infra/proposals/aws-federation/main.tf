@@ -4,6 +4,12 @@ terraform {
   required_providers {
     aws = { source = "hashicorp/aws", version = "= 6.75.0" }
   }
+  backend "s3" {
+    key          = "federation/terraform.tfstate"
+    region       = "eu-north-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 provider "aws" {
@@ -23,7 +29,7 @@ variable "aws_account_id" {
 variable "entra_tenant_id" {
   type = string
   validation {
-    condition     = can(regex("^[0-9a-f-]{36}$", var.entra_tenant_id))
+    condition     = can(regex("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.entra_tenant_id))
     error_message = "Supply the tenant ID from the verified v1 issuer."
   }
 }
@@ -32,7 +38,7 @@ variable "workload_audience" {
   type        = string
   description = "Exact audience of the dedicated Azure workload token, verified without logging the token."
   validation {
-    condition     = can(regex("^api://[0-9a-f-]{36}$", var.workload_audience))
+    condition     = can(regex("^api://[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.workload_audience))
     error_message = "Use the dedicated application ID URI in api://<UUID> form."
   }
 }
@@ -41,7 +47,7 @@ variable "workload_subject" {
   type        = string
   description = "Exact subject from the approved managed identity token. Verify it independently against the managed identity object ID."
   validation {
-    condition     = can(regex("^[0-9a-f-]{36}$", var.workload_subject))
+    condition     = can(regex("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", var.workload_subject))
     error_message = "Supply the verified workload subject with no wildcards."
   }
 }

@@ -33,14 +33,16 @@ class Api:
         gallery: Gallery | None,
         auth: Authenticator | None,
         origins: frozenset[str],
+        dependencies_ready: Callable[[], bool] = lambda: True,
     ) -> None:
         self.gallery = gallery
         self.auth = auth
         self.origins = origins
+        self.dependencies_ready = dependencies_ready
 
     @property
     def ready(self) -> bool:
-        return self.gallery is not None and self.auth is not None
+        return self.gallery is not None and self.auth is not None and self.dependencies_ready()
 
     def handle(
         self, request: func.HttpRequest, operation: str, methods: tuple[str, ...]
@@ -123,7 +125,7 @@ class Api:
     ) -> tuple[int, dict | None]:
         if operation == "health":
             return 200, {"status": "ok", "ready": self.ready}
-        if self.gallery is None or self.auth is None:
+        if self.gallery is None or self.auth is None or not self.dependencies_ready():
             raise unavailable()
 
         gallery = self.gallery

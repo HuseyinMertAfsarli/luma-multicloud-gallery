@@ -23,6 +23,21 @@ override_resource {
   }
 }
 
+override_resource {
+  target          = azurerm_service_plan.functions
+  override_during = plan
+  values          = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-mock/providers/Microsoft.Web/serverFarms/plan-mock" }
+}
+
+override_resource {
+  target          = azurerm_key_vault.functions
+  override_during = plan
+  values = {
+    id        = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-mock/providers/Microsoft.KeyVault/vaults/fixture"
+    vault_uri = "https://fixture.vault.azure.net/"
+  }
+}
+
 run "hosting_defaults" {
   command = plan
   assert {
@@ -34,6 +49,7 @@ run "hosting_defaults" {
       azapi_resource.api.body.properties.functionAppConfig.runtime.version == "3.12" &&
       azapi_resource.api.body.properties.functionAppConfig.scaleAndConcurrency.instanceMemoryMB == 512 &&
       azapi_resource.api.body.properties.functionAppConfig.scaleAndConcurrency.maximumInstanceCount == 40 &&
+      azapi_resource.api.body.properties.serverFarmId == "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-mock/providers/Microsoft.Web/serverfarms/plan-mock" &&
       azapi_resource.api.body.properties.httpsOnly
     )
     error_message = "The Free frontend and bounded Python 3.12 Flex defaults are required."
@@ -73,4 +89,29 @@ run "reject_invalid_suffix" {
     suffix = "NO-VALID"
   }
   expect_failures = [var.suffix]
+}
+
+run "production_wiring_uses_managed_identity_and_versionless_vault_reference" {
+  command = plan
+  variables {
+    production_integration = {
+      entra_api_client_id = "00000000-0000-4000-8000-000000000005"
+      entra_scope         = "Gallery.Access"
+      aws_role_arn        = "arn:aws:iam::000000000000:role/luma-student-azure-runtime"
+      aws_table           = "fixture-table"
+      aws_bucket          = "fixture-bucket"
+      workload_audience   = "api://00000000-0000-4000-8000-000000000006"
+      workload_subject    = "00000000-0000-4000-8000-000000000007"
+    }
+  }
+  assert {
+    condition = (
+      local.production_settings["LUMA_AWS_CREDENTIAL_SOURCE"] == "azure_managed_identity" &&
+      local.production_settings["LUMA_AZURE_MI_CLIENT_ID"] == azurerm_user_assigned_identity.functions.client_id &&
+      local.production_settings["LUMA_AZURE_MI_PRINCIPAL_ID"] == azurerm_user_assigned_identity.functions.principal_id &&
+      local.production_settings["LUMA_CURSOR_SECRET"] == "@Microsoft.KeyVault(SecretUri=https://fixture.vault.azure.net/secrets/luma-cursor-signing/)" &&
+      !contains(keys(local.production_settings), "LUMA_AWS_TOKEN_FILE")
+    )
+    error_message = "Production settings must use the attached identity and a versionless vault reference."
+  }
 }

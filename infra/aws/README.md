@@ -93,6 +93,8 @@ Phase 04C finished with 23 live checks passed. Final cleanup used only registere
 
 Azure federation, the Azure frontend origin, Entra and production API wiring, analytics, CI deployment, and actual budget email delivery remain open.
 
+Phase 06A verified the existing backend policy is unattached and scoped to the Luma photo table and storage prefixes. The [isolated federation root](../proposals/aws-federation/) owns a proposed IAM OIDC provider, runtime role and policy attachment under `federation/terraform.tfstate`. The AWS app root retains policy, bucket, table and Lambda ownership. Wait for verified live Entra claims before planning new IAM trust. [Federation gates and operator sequence](../../docs/azure-aws-federation.md)
+
 ## Authorized application cleanup
 
 Shut off new authorizations first. Drain the queue and disable invocation before enumerating every version and delete marker in the photo bucket. Back up permitted records and state, review deletion-protection changes, and inspect the destruction plan separately before deleting the table, bucket, function, rules, policies and logs. Month-end billing and retained state/object versions need a follow-up check. Remove the bootstrap only after application state is archived and both application stacks are gone. Migrate bootstrap state back to protected local storage and account for every state and lock object version and delete marker. [Bootstrap recovery and removal](../bootstrap/README.md)

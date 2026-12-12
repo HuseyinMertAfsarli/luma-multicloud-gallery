@@ -58,20 +58,32 @@ class SigningKeys:
             now = self.clock()
             if now < self.expires and kid in self.keys:
                 return self.keys[kid]
-            if now >= self.next_refresh:
-                self.next_refresh = now + 30
-                try:
-                    keys = self._parse(self.fetch())
-                except (OSError, ValueError, http.client.HTTPException, jwt.PyJWTError) as exc:
-                    raise self._unavailable() from exc
-                self.keys = keys
-                self.expires = self.clock() + 300
-                self.next_refresh = self.clock() + 30
+            self._refresh(now)
             if self.clock() >= self.expires:
                 raise self._unavailable()
             if kid not in self.keys:
                 raise unauthorized()
             return self.keys[kid]
+
+    def ensure_available(self) -> None:
+        with self.lock:
+            now = self.clock()
+            if now >= self.expires:
+                self._refresh(now)
+            if self.clock() >= self.expires:
+                raise self._unavailable()
+
+    def _refresh(self, now: float) -> None:
+        if now < self.next_refresh:
+            return
+        self.next_refresh = now + 30
+        try:
+            self.keys = self._parse(self.fetch())
+        except (OSError, ValueError, http.client.HTTPException, jwt.PyJWTError):
+            raise self._unavailable() from None
+        refreshed = self.clock()
+        self.expires = refreshed + 300
+        self.next_refresh = refreshed + 30
 
     @staticmethod
     def _unavailable() -> ApiError:

@@ -24,6 +24,8 @@ The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, 
 
 Phase 05B.3 deployed Azure hosting in East US 2 and published the backend package with Microsoft Entra authentication. The Functions API returns HTTP 200 with `ready:false` for health and HTTP 503 for data requests while production dependencies are absent. The Free Static Web App responds over HTTPS and awaits a separately authorized frontend deployment. See the [Azure deployment evidence](docs/evidence/azure/phase05b3.md) and [Azure infrastructure and runbooks](infra/azure/README.md).
 
+Phase 06A resolved the case-only Terraform comparison in a live no-change plan and prepared the managed-identity credential bridge, workload audience and Key Vault configuration locally. The live Functions deployment is unchanged. [Phase 06A evidence](docs/evidence/azure/phase06a.md) · [Federation approval sequence](docs/azure-aws-federation.md)
+
 ## Local frontend
 
 From the repository root:
@@ -39,7 +41,7 @@ Open `http://localhost:5173` and select **Open local demo**. See the [frontend g
 
 ## Local backend
 
-The Azure Functions v2 API includes Entra JWT validation and photo, like, and upload workflows. Durable mode requires explicit AWS and Entra configuration, including a rotating workload token supplied by a future federation setup. The default local host keeps data routes closed. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md).
+The Azure Functions v2 API includes Entra JWT validation and photo, like, and upload workflows. The locally prepared production composition requires explicit durable AWS settings, an Entra API registration, a resolved cursor key, and a managed identity workload exchange. The default host keeps data routes closed. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md).
 
 ## AWS deployment
 

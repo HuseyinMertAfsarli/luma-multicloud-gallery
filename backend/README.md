@@ -33,8 +33,13 @@ In a second shell, `curl.exe -i http://localhost:7071/v1/health` should return H
 | `LUMA_DYNAMO_TABLE` | Approved DynamoDB table name. |
 | `LUMA_PHOTO_BUCKET` | Approved private S3 photo bucket. |
 | `LUMA_AWS_ROLE_ARN` | Future federated runtime role. |
-| `LUMA_AWS_TOKEN_FILE` | Absolute path to the existing rotating workload token file supplied by a future approved federation setup. |
-| `LUMA_CURSOR_SECRET` | Shared cursor-signing secret of at least 32 bytes. Inject through protected deployment configuration. |
+| `LUMA_AWS_CREDENTIAL_SOURCE` | Production requires `azure_managed_identity`. |
+| `LUMA_AZURE_MI_CLIENT_ID`, `LUMA_AZURE_MI_PRINCIPAL_ID` | The attached identity's client ID and principal object ID. |
+| `LUMA_AWS_WORKLOAD_AUDIENCE`, `LUMA_AWS_WORKLOAD_SUBJECT` | The dedicated workload resource URI and exact verified subject. |
+| `LUMA_AWS_TOKEN_FILE` | Explicit rotating token file for local adapter tooling using `LUMA_AWS_CREDENTIAL_SOURCE=token_file`. The production Functions host uses managed identity. |
+| `LUMA_CURSOR_SECRET` | Resolved cursor-signing key. Use the versionless Key Vault reference in Azure. |
+
+The managed identity endpoint and header come from Azure's platform environment. Complete workload and end-user identity verification before enabling production settings. [Federation](../docs/azure-aws-federation.md) · [Cursor secret lifecycle](../docs/azure-secret-management.md)
 
 The validator uses trusted tenant-specific HTTPS JWKS and accepts RS256 with v2 issuer, audience, tenant, expiration, not-before, and delegated scope validation. It resolves users from the verified tenant and object ID pair. It accepts organizational users with an object in the configured tenant, including guests whose resource-tenant token meets the same checks. Consumer-tenant, v1, app-only, and scope-less tokens are rejected. JWKS keys expire after five minutes. Misses and failures can trigger at most one refresh per 30 seconds per process. No request headers or environment switches activate synthetic authentication. [Entra v2 token claims](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference)
 

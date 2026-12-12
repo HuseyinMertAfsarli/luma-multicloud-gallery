@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -45,16 +46,21 @@ class S3Client(Protocol):
 class S3Storage:
     """Uses an explicitly supplied SigV4 client. Construction performs no credential lookup."""
 
-    def __init__(self, client: S3Client, bucket: str) -> None:
+    def __init__(
+        self, client: S3Client, bucket: str, check_lifetime: Callable[[int], None] | None = None
+    ) -> None:
         if not bucket.strip():
             raise ValueError("A private media bucket is required.")
         self.client = client
         self.bucket = bucket
+        self.check_lifetime = check_lifetime
 
     def upload(self, photo: Photo, now: datetime) -> UploadForm:
         remaining = int((photo.upload_expires_at - now).total_seconds())
         if not 0 < remaining <= UPLOAD_SECONDS:
             raise ValueError("Invalid upload authorization lifetime.")
+        if self.check_lifetime is not None:
+            self.check_lifetime(remaining)
         fields = {
             "Content-Type": photo.draft.content_type,
             "x-amz-meta-luma-generation": str(photo.upload_generation),
@@ -76,6 +82,8 @@ class S3Storage:
     def media(self, key: str, now: datetime) -> Media:
         if not key.startswith(("display/", "thumbnails/")):
             raise ValueError("Only sanitized derivatives are eligible for signing.")
+        if self.check_lifetime is not None:
+            self.check_lifetime(MEDIA_SECONDS)
         url = self.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.bucket, "Key": key},
