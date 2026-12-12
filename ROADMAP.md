@@ -10,7 +10,7 @@
 - [x] Azure subscription prepared and accessible (reported by the project owner)
 - [ ] Verify Entra ID permissions
 - [ ] Configure AWS budget alert
-- [ ] Configure Azure budget alert
+- [x] Configure the USD 5 monthly Azure budget and verify its alert settings
 
 ## Phase 01 - Repository and Documentation
 
@@ -100,9 +100,13 @@ Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](i
 - [x] Complete Phase 05A read-only preflight and document deployment blockers
 - [x] Prepare and locally validate the Azure hosting stack and deployment artifacts
 - [x] Prepare isolated Entra user authentication and AWS workload federation proposals
-- [ ] Correct the Azure budget to USD 5 monthly under separate authorization
-- [ ] Register required providers and confirm East US 2 Flex quota
-- [ ] Initialize the separate Azure remote state and review the saved live plan
+- [x] Replace the immutable annual budget with the verified USD 5 monthly budget
+- [x] Register Microsoft.Web, Microsoft.Storage, Microsoft.KeyVault and Microsoft.ManagedIdentity
+- [x] Initialize the separate Azure remote backend and review the saved live plan
+- [x] Validate the equivalent Azure plan at ARM provider level without provisioning
+- [ ] Confirm East US 2 Flex quota or obtain acceptance of the residual risk for one bounded attempt
+- [ ] Confirm course coverage or acceptance of the metered Storage and Key Vault operations
+- [ ] Obtain explicit deployment approval for the exact saved Azure plan
 - [ ] Create resource group
 - [ ] Configure Static Web Apps
 - [ ] Configure Azure Functions
@@ -111,7 +115,7 @@ Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](i
 - [ ] Configure monitoring
 - [ ] Validate Azure infrastructure
 
-See the [Phase 05A preflight and cost evidence](docs/azure-phase05a.md) and [Azure runbook](infra/azure/README.md).
+See the [Phase 05A preflight](docs/azure-phase05a.md), [Phase 05B.1 plan review](docs/azure-phase05b1.md), and [Phase 05B.2 deployment gate](docs/azure-phase05b2.md).
 
 ## Phase 06 - Multi-Cloud Integration
 

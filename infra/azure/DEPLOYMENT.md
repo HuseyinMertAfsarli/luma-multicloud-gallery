@@ -1,10 +1,10 @@
 # Azure deployment runbook
 
-These commands are for Phase 05B after each applicable approval. The Phase 05A workspace contains no approved live plan.
+The Phase 05B.1 plan has been saved and reviewed, and Phase 05B.2 provider-level ARM validation passed. Use the [final deployment gate](../../docs/azure-phase05b2.md) for the exact SHA-256, action counts and pending approvals.
 
 ## Verify the target and prepare the plan
 
-Use the existing approved temporary AWS profile set in `AWS_PROFILE`. Compare the returned account privately to the approved AWS account. Resolve Azure identifiers from the verified CLI session and enter them only in the ignored tfvars file. Confirm available East US 2 Flex quota for up to 20,480 MB of configured app capacity. The portal's Flex Consumption Quota diagnostic opens from an existing Flex app. In an empty subscription, retry the quota check after provider registration and ask Azure support to confirm capacity if it remains unavailable. Inspect Microsoft.Web, Storage, Key Vault and Managed Identity for SKU, name availability and current registration. The owner has approved a separate monthly budget change. Complete that change under its own phase and verify the USD 5 monthly period and alert configuration before planning.
+Use the existing approved temporary AWS profile set in `AWS_PROFILE`. Compare the returned account privately to the approved AWS account. Resolve Azure identifiers from the verified CLI session and enter them only in the ignored tfvars file. The Flex quota diagnostic opens from an existing Flex app. The App Service usage API did not report an FC1/Flex meter. Resolve the quota through a supported subscription-specific check or obtain explicit acceptance of one bounded attempt with the residual capacity risk. Verify course coverage or approval of the metered Storage and Key Vault operations before applying. The four providers and subscription-wide USD 5 monthly budget were verified in both Phase 05B.1 and Phase 05B.2.
 
 ```powershell
 git status --short --branch
@@ -21,13 +21,9 @@ foreach ($namespace in 'Microsoft.Web','Microsoft.Storage','Microsoft.KeyVault',
 }
 ```
 
-With separate approval for provider registration, the owner can run the following commands. Confirm completion before proceeding. Verify a unique six-character suffix for the storage, vault, app and SWA names under the target subscription and region. Verify authorization for the two scoped role assignments and any applicable regional policy.
+The following plan preparation commands document the process for a replacement plan if it is separately requested. The existing reviewed plan uses suffix `e2luma`. Verify name availability, authorization for the two scoped role assignments and any applicable regional policy.
 
 ```powershell
-foreach ($namespace in 'Microsoft.Web','Microsoft.Storage','Microsoft.KeyVault','Microsoft.ManagedIdentity') {
-    az provider register --namespace $namespace --subscription $sub --wait
-    if ($LASTEXITCODE -ne 0) { throw "Registration failed for $namespace" }
-}
 if (-not (Test-Path infra/azure/azure.backend.hcl)) {
     Copy-Item infra/azure/backend.hcl.example infra/azure/azure.backend.hcl
 }
@@ -47,6 +43,12 @@ Get-FileHash infra/azure/azure.tfplan -Algorithm SHA256
 ```
 
 Stop after review. Share only the hash and sanitized resource summary. The plan must target the verified subscription, tenant, state key and region with the expected resource and role scopes. Obtain explicit approval of this exact SHA-256 and action counts before any apply. In that approved phase, verify the hash again and use `terraform '-chdir=infra/azure' apply -input=false azure.tfplan`. Confirm remote state under the Azure prefix and absence of an orphan lock.
+
+## Recover from a partial apply
+
+If a later approved apply fails, stop after that attempt. Record the failed address, Azure error code and correlation ID, and whether any resources completed. Keep the Azure remote state and version history intact. After the process exits, check the Azure lock, list Terraform state addresses and compare them with the live resources in the dedicated Azure resource group. Check the two intended scoped role assignments separately and identify any Azure resource that succeeded without being recorded in state.
+
+Resolve the provider, capacity or permission issue before requesting a follow-up plan. Any import, state repair, new plan or cleanup requires its own review and applicable approval. An apply that changed state can invalidate the original plan. Preserve the same resource names and SKUs when reconciling a capacity failure, unless a separately approved decision changes them. Keep the AWS application and bootstrap state outside the recovery.
 
 ## Package and verify the API
 
