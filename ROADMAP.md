@@ -70,10 +70,14 @@ Cloud release requires real authentication, API, private media, and processing a
 - [x] Verify the DynamoDB adapter locally using DynamoDB Local and verify S3 signing offline
 - [x] Verify image processing and version cleanup locally and build the Linux Lambda archive
 - [x] Conditionally accept the Phase 04A local implementation
-- [ ] Confirm actual AWS and Azure budget email delivery
-- [ ] Approve Phase 04B bootstrap and AWS application plan
-- [ ] Configure Terraform remote state
-- [ ] Verify live Terraform state locking
+- [x] Verify active AWS budget email recipients
+- [ ] Confirm actual AWS and Azure budget alert delivery
+- [x] Apply the approved seven-resource state bootstrap plan in Stockholm
+- [x] Verify the deployed state bucket's security controls through AWS APIs
+- [x] Migrate the seven bootstrap resources to the encrypted S3 state key
+- [x] Verify live S3 lock acquisition, contention, and release
+- [x] Generate and review the live AWS application plan
+- [ ] Approve the AWS application plan for deployment
 - [ ] Configure IAM permissions
 - [ ] Create private S3 bucket
 - [ ] Create DynamoDB tables
@@ -81,8 +85,11 @@ Cloud release requires real authentication, API, private media, and processing a
 - [ ] Configure S3 event notification
 - [ ] Configure CloudWatch logs
 - [ ] Validate AWS infrastructure
+- [ ] Verify live photo uploads and processing
 
 Phase 04A acceptance covers local implementation and verification. See the [preflight, limits, and deployment blockers](docs/aws-phase04a.md).
+
+Phase 04B.2 evidence and remaining deployment gates are recorded in the [AWS runbook](infra/aws/README.md).
 
 ## Phase 05 - Azure Infrastructure
 
