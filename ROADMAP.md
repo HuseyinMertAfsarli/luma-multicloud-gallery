@@ -125,7 +125,8 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 
 - [x] Prepare and locally test the managed identity, refreshable STS and Key Vault integration
 - [x] Save and review the proposed Entra workload audience plan
-- [ ] Approve and provision the dedicated workload audience and managed identity app-role assignment
+- [x] Provision the dedicated workload audience and verify the exclusive managed identity app-role assignment
+- [x] Prepare the private signed workload token probe and restoration procedure
 - [ ] Verify live workload claims, plan the exact AWS role trust, and verify the intended resource access
 - [ ] Validate secure Azure-to-AWS authentication
 - [ ] Connect backend to DynamoDB

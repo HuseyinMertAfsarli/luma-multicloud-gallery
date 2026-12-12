@@ -7,3 +7,4 @@
 | 05B.2 | [Provider-level ARM validation and final deployment gate](../../azure-phase05b2.md) |
 | 05B.3 | [East US 2 deployment and live verification](phase05b3.md) |
 | 06A | [No-change Azure plan, workload federation preparation and regression evidence](phase06a.md) |
+| 06B.1 | [Entra workload audience deployment and exclusive app-role verification](phase06b1.md) |
