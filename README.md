@@ -22,6 +22,8 @@ A photo-sharing project with a verified browser-local demo, a locally tested Azu
 
 The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads used the locally corrected signing adapter and automatically reached `READY` through private S3 and Lambda. The browser demo remains local. Production release still requires Azure deployment, Azure-to-AWS federation, Entra sign-in verification, a production frontend origin and API connection, GA4, and GitHub Actions OIDC. See the [API contract](docs/frontend-api-contract.md), [AWS evidence](docs/evidence/aws/README.md), [AWS cost model](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
 
+Phase 05A prepares Azure Static Web Apps Free and Functions Flex Consumption in East US 2. The Azure plan awaits four provider registrations, regional quota verification and the approved separate monthly budget correction. See the [Azure preflight and cost estimate](docs/azure-phase05a.md) and [Azure infrastructure and runbooks](infra/azure/README.md).
+
 ## Local frontend
 
 From the repository root:

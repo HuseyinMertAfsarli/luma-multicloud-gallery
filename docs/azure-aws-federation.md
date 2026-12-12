@@ -1,0 +1,20 @@
+# Azure-to-AWS workload federation proposal
+
+The Azure Function App will use its user-assigned managed identity to request a Microsoft Entra workload access token for a dedicated resource application. AWS STS exchanges that token using `AssumeRoleWithWebIdentity` at `https://sts.eu-north-1.amazonaws.com`. The returned temporary credentials authorize the existing Stockholm DynamoDB and private S3 operations. Azure host and deployment storage and Key Vault use Azure scopes on the same app identity. GitHub Actions and gallery users have independent identity flows.
+
+| Trust element | Proposed value |
+| --- | --- |
+| Workload token issuer | v1 `https://sts.windows.net/<tenant-id>/`, exact tenant and final slash |
+| Audience | Dedicated application ID URI `api://<workload-api-client-id>`, verified against the actual token's `aud` |
+| Subject | Exact token `sub`, independently matched to the assigned managed identity's principal/object ID. The managed identity's client ID selects the identity at the Azure token endpoint. |
+| IAM provider | Tenant-specific OIDC provider with the full issuer URL and exact client ID list. Check if the issuer already exists in the account and review the existing provider before any change. |
+| Trust | Exact IAM provider ARN, `sts:AssumeRoleWithWebIdentity` only, exact issuer-qualified `sub`, `aud` and `oaud` matches |
+| Permissions | Attach only the deployed, unattached `luma-student-backend` policy after verifying its exact account, table, bucket prefixes, methods and conditions |
+
+For the dedicated Entra audience, use an application role assignable to applications and require assignment on its enterprise application. Assign it only to the approved managed identity, subject to owner approval and verified permissions. Confirm the issued version, issuer, audience, subject, application identity and absence of `azp` with a controlled claim verification that emits only booleans. If Entra issues a different claim shape, stop and review AWS claim mapping before changing trust. AWS maps `aud` to `azp` when present and exposes the original audience as `oaud`. Verify approved identity success and wrong principal/audience rejection before enabling production. A failure to issue the correct workload token leaves production closed. An alternative would need a separately approved, short-lived federation design with a verifiable issuer and exact projected workload subject.
+
+Request a 900-second STS session, within the proposed 3,600-second maximum. Refresh the managed identity token on demand and cache STS credentials per worker in memory until a conservative pre-expiry window. Coalesce concurrent refreshes. Disable fallback to ambient AWS credentials and use the regional STS and S3 endpoints. Current S3 signatures use a 300-second POST TTL and 120-second read TTL. Issue them only if enough session lifetime remains, and verify expiration. Temporary credential expiry can terminate either signature earlier. Keep the Entra and AWS tokens and signed URLs out of logs, traces, deployment state and storage.
+
+The current backend expects an absolute, rotating `LUMA_AWS_TOKEN_FILE`. Azure Functions exposes managed identity through a platform token endpoint and does not supply that file. The proposed follow-up is an explicit in-memory credential provider that fetches the managed identity token, exchanges it at regional STS with the configured role, and supplies refreshable AWS credentials. Implement and test this bridge in the authorized integration phase. The [IAM Terraform proposal](../infra/proposals/aws-federation/) has separate configuration and has not been applied. It does not change the deployed AWS application's state.
+
+[AWS guidance for Entra workload federation](https://aws.amazon.com/blogs/security/how-to-access-aws-resources-from-microsoft-entra-id-tenants-using-aws-security-token-service/) · [AWS OIDC claims](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) · [STS session limits](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html)

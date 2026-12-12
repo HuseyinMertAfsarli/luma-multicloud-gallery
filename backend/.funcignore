@@ -5,5 +5,7 @@ tests/
 __pycache__/
 local.settings.json
 local.settings.example.json
+.env*
+build_azure_package.py
 requirements-dev.*
 requirements.in

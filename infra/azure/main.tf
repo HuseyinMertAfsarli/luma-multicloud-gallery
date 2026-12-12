@@ -1,0 +1,231 @@
+terraform {
+  required_version = ">= 1.15, < 2.0"
+  required_providers {
+    azurerm = { source = "hashicorp/azurerm", version = "= 5.16.0" }
+    azapi   = { source = "Azure/azapi", version = "= 2.14.0" }
+  }
+  backend "s3" {
+    key          = "azure/terraform.tfstate"
+    region       = "eu-north-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+
+provider "azurerm" {
+  subscription_id                 = var.subscription_id
+  tenant_id                       = var.tenant_id
+  resource_provider_registrations = "none"
+  features {
+    key_vault {
+      purge_soft_delete_on_destroy    = false
+      recover_soft_deleted_key_vaults = false
+    }
+  }
+}
+
+provider "azapi" {
+  subscription_id            = var.subscription_id
+  tenant_id                  = var.tenant_id
+  skip_provider_registration = true
+  disable_default_output     = true
+}
+
+variable "subscription_id" {
+  type = string
+}
+
+variable "tenant_id" {
+  type = string
+}
+
+variable "suffix" {
+  type        = string
+  description = "Six non-identifying lowercase alphanumeric characters checked for name availability."
+  validation {
+    condition     = can(regex("^[a-z0-9]{6}$", var.suffix))
+    error_message = "Use exactly six lowercase alphanumeric characters."
+  }
+}
+
+variable "location" {
+  type    = string
+  default = "eastus2"
+}
+
+locals {
+  name          = "luma-student-${var.suffix}"
+  storage_name  = "lumafunc${var.suffix}"
+  package_name  = "function-packages"
+  tags          = { Project = "luma", Environment = "student" }
+  frontend_url  = "https://${azapi_resource.frontend.output.properties.defaultHostname}"
+  cursor_secret = "luma-cursor-signing"
+}
+
+resource "azurerm_resource_group" "luma" {
+  name     = "rg-${local.name}"
+  location = var.location
+  tags     = local.tags
+}
+
+resource "azapi_resource" "frontend" {
+  type                   = "Microsoft.Web/staticSites@2024-11-01"
+  name                   = "swa-${local.name}"
+  parent_id              = azurerm_resource_group.luma.id
+  location               = azurerm_resource_group.luma.location
+  response_export_values = ["properties.defaultHostname"]
+  tags                   = local.tags
+  body = {
+    sku = { name = "Free", tier = "Free" }
+    properties = {
+      allowConfigFileUpdates = true
+      publicNetworkAccess    = "Enabled"
+    }
+  }
+}
+
+resource "azapi_resource" "storage" {
+  type                   = "Microsoft.Storage/storageAccounts@2023-05-01"
+  name                   = local.storage_name
+  parent_id              = azurerm_resource_group.luma.id
+  location               = azurerm_resource_group.luma.location
+  response_export_values = []
+  tags                   = local.tags
+  body = {
+    kind = "StorageV2"
+    sku  = { name = "Standard_LRS" }
+    properties = {
+      accessTier                   = "Hot"
+      allowBlobPublicAccess        = false
+      allowSharedKeyAccess         = false
+      defaultToOAuthAuthentication = true
+      minimumTlsVersion            = "TLS1_2"
+      publicNetworkAccess          = "Enabled"
+      supportsHttpsTrafficOnly     = true
+    }
+  }
+}
+
+resource "azapi_resource" "packages" {
+  type                   = "Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01"
+  name                   = local.package_name
+  parent_id              = "${azapi_resource.storage.id}/blobServices/default"
+  response_export_values = []
+  body                   = { properties = { publicAccess = "None" } }
+}
+
+resource "azurerm_user_assigned_identity" "functions" {
+  name                = "id-${local.name}"
+  resource_group_name = azurerm_resource_group.luma.name
+  location            = azurerm_resource_group.luma.location
+  tags                = local.tags
+}
+
+# Host storage needs account-scoped Blob Data Owner. It also covers deployment
+# package access on this dedicated account, so a second grant is redundant.
+resource "azurerm_role_assignment" "host_storage" {
+  scope                            = azapi_resource.storage.id
+  role_definition_name             = "Storage Blob Data Owner"
+  principal_id                     = azurerm_user_assigned_identity.functions.principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+resource "azurerm_key_vault" "functions" {
+  name                       = "kv-${local.name}"
+  location                   = azurerm_resource_group.luma.location
+  resource_group_name        = azurerm_resource_group.luma.name
+  tenant_id                  = var.tenant_id
+  sku_name                   = "standard"
+  rbac_authorization_enabled = true
+  soft_delete_retention_days = 7
+  purge_protection_enabled   = true
+  tags                       = local.tags
+}
+
+resource "azurerm_role_assignment" "vault_secrets" {
+  scope                            = azurerm_key_vault.functions.id
+  role_definition_name             = "Key Vault Secrets User"
+  principal_id                     = azurerm_user_assigned_identity.functions.principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+resource "azurerm_service_plan" "functions" {
+  name                = "plan-${local.name}"
+  resource_group_name = azurerm_resource_group.luma.name
+  location            = azurerm_resource_group.luma.location
+  os_type             = "Linux"
+  sku_name            = "FC1"
+  tags                = local.tags
+}
+
+resource "azapi_resource" "api" {
+  type                   = "Microsoft.Web/sites@2024-11-01"
+  name                   = "func-${local.name}"
+  parent_id              = azurerm_resource_group.luma.id
+  location               = azurerm_resource_group.luma.location
+  response_export_values = ["properties.defaultHostName"]
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.functions.id]
+  }
+  body = {
+    kind = "functionapp,linux"
+    properties = {
+      serverFarmId              = azurerm_service_plan.functions.id
+      reserved                  = true
+      httpsOnly                 = true
+      keyVaultReferenceIdentity = azurerm_user_assigned_identity.functions.id
+      functionAppConfig = {
+        runtime = { name = "python", version = "3.12" }
+        scaleAndConcurrency = {
+          instanceMemoryMB     = 512
+          maximumInstanceCount = 40
+        }
+        deployment = {
+          storage = {
+            type  = "blobContainer"
+            value = "https://${local.storage_name}.blob.core.windows.net/${azapi_resource.packages.name}"
+            authentication = {
+              type                           = "UserAssignedIdentity"
+              userAssignedIdentityResourceId = azurerm_user_assigned_identity.functions.id
+            }
+          }
+        }
+      }
+      siteConfig = {
+        minTlsVersion    = "1.2"
+        scmMinTlsVersion = "1.2"
+        ftpsState        = "Disabled"
+        appSettings = [
+          { name = "AzureWebJobsStorage__accountName", value = local.storage_name },
+          { name = "AzureWebJobsStorage__credential", value = "managedidentity" },
+          { name = "AzureWebJobsStorage__clientId", value = azurerm_user_assigned_identity.functions.client_id },
+          { name = "LUMA_CORS_ORIGINS", value = local.frontend_url },
+        ]
+      }
+    }
+  }
+  depends_on = [azurerm_role_assignment.host_storage, azurerm_role_assignment.vault_secrets]
+  tags       = local.tags
+}
+
+resource "azapi_update_resource" "no_basic_publishing" {
+  for_each               = toset(["ftp", "scm"])
+  type                   = "Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-11-01"
+  name                   = each.key
+  parent_id              = azapi_resource.api.id
+  response_export_values = []
+  body                   = { properties = { allow = false } }
+}
+
+output "frontend_origin" { value = local.frontend_url }
+output "api_origin" { value = "https://${azapi_resource.api.output.properties.defaultHostName}" }
+output "resource_group" { value = azurerm_resource_group.luma.name }
+output "function_name" { value = azapi_resource.api.name }
+output "static_site_name" { value = azapi_resource.frontend.name }
+output "vault_name" { value = azurerm_key_vault.functions.name }
+output "cursor_secret_reference" {
+  value = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.functions.vault_uri}secrets/${local.cursor_secret}/)"
+}

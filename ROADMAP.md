@@ -97,6 +97,12 @@ Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](i
 
 ## Phase 05 - Azure Infrastructure
 
+- [x] Complete Phase 05A read-only preflight and document deployment blockers
+- [x] Prepare and locally validate the Azure hosting stack and deployment artifacts
+- [x] Prepare isolated Entra user authentication and AWS workload federation proposals
+- [ ] Correct the Azure budget to USD 5 monthly under separate authorization
+- [ ] Register required providers and confirm East US 2 Flex quota
+- [ ] Initialize the separate Azure remote state and review the saved live plan
 - [ ] Create resource group
 - [ ] Configure Static Web Apps
 - [ ] Configure Azure Functions
@@ -104,6 +110,8 @@ Phase 04B.2 and Phase 04C deployment details are recorded in the [AWS runbook](i
 - [ ] Configure Managed Identity
 - [ ] Configure monitoring
 - [ ] Validate Azure infrastructure
+
+See the [Phase 05A preflight and cost evidence](docs/azure-phase05a.md) and [Azure runbook](infra/azure/README.md).
 
 ## Phase 06 - Multi-Cloud Integration
 

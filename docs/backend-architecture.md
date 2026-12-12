@@ -20,4 +20,6 @@ The Stockholm AWS application stack includes the private photo bucket, DynamoDB 
 
 Azure Functions deployment, Entra sign-in, rotating workload federation, the production frontend origin and API connection, GA4, and GitHub Actions OIDC remain open. The Azure host keeps data routes closed without its required production configuration. Verify request-rate and abuse controls before enabling public traffic. Keep signed URLs, tokens and raw image metadata out of logs and analytics.
 
+The proposed Functions Flex host uses a user-assigned Azure identity for private host and deployment storage and Key Vault references. A separate Static Web App serves the SPA and reaches the API over HTTPS with exact-origin application CORS. The later AWS workload adapter must obtain credentials independently from Entra user sign-in. The cursor-signing key belongs in Key Vault and the integration will enable the durable app settings after dependency verification. [Azure hosting](../infra/azure/README.md) · [Entra user authentication](entra-authentication.md) · [AWS workload federation](azure-aws-federation.md)
+
 [API contract](frontend-api-contract.md) ? [DynamoDB access patterns](dynamodb-access-patterns.md) ? [AWS Phase 04A](aws-phase04a.md)
