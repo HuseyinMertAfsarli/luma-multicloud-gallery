@@ -1,12 +1,11 @@
 import { useEffect } from 'react'
 import type { AppConfig } from '../config/appConfig'
 
-export function ProductionUnavailable({ config }: { config: Extract<AppConfig, { mode: 'production' }> }) {
+export function ProductionUnavailable({ config }: { config: Extract<AppConfig, { availability: 'invalid-mode' | 'missing-configuration' }> }) {
   useEffect(() => { document.title = 'Configuration unavailable | Luma' }, [])
   const message = {
     'invalid-mode': 'This application mode is unavailable. Local demo mode requires the development server.',
     'missing-configuration': 'Production configuration is missing or invalid. Contact the site administrator.',
-    'adapters-unavailable': 'Production authentication and API adapters are awaiting integration.',
   }[config.availability]
 
   return (

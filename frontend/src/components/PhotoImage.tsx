@@ -15,5 +15,5 @@ export function PhotoImage({ image, alt, eager }: PhotoImageProps) {
   if (failed === source) {
     return <div className="photo-placeholder" role="img" aria-label={`${alt}. Image unavailable.`}><ImageOff size={28} aria-hidden="true" /></div>
   }
-  return <img src={source} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(source)} />
+  return <img src={source} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(source)} />
 }

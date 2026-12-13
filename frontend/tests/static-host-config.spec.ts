@@ -6,6 +6,8 @@ test('the production artifact ships the Azure SPA fallback and preserves asset 4
 
   expect(config.navigationFallback).toEqual({
     rewrite: '/index.html',
-    exclude: ['/assets/*', '/photos/*.{jpg,jpeg,png,webp}', '/api/*', '/luma.svg'],
+    exclude: ['/assets/*', '/photos/*.{jpg,jpeg,png,webp}', '/api/*', '/luma.svg', '/redirect.html'],
   })
+  expect(config.globalHeaders?.['Cross-Origin-Opener-Policy']).toBeUndefined()
+  expect(readFileSync('dist/redirect.html', 'utf8')).toContain('Completing Microsoft sign-in')
 })

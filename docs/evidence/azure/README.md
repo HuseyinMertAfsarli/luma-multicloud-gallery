@@ -10,3 +10,4 @@
 | 06B.1 | [Entra workload audience deployment and exclusive app-role verification](phase06b1.md) |
 | 06B.2 | [Live workload identity verification and reviewed AWS federation plan](phase06b2.md) |
 | 06B.3 | [AWS federation deployment, Key Vault secret and private runtime verification](phase06b3.md) |
+| 07A | [Entra user authentication preparation and saved plans](phase07a.md) |

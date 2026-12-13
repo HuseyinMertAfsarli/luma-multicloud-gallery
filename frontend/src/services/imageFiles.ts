@@ -11,6 +11,7 @@ export interface PreparedPhoto {
   size: number
   display: Blob
   thumbnail: Blob
+  original?: File
 }
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'] as const
@@ -43,7 +44,7 @@ function checkDimensions(width: number, height: number) {
   if (width * height > maxImagePixels) throw new Error('Choose an image with 24 million pixels or fewer.')
 }
 
-export async function preparePhoto(file: File): Promise<PreparedPhoto> {
+export async function preparePhoto(file: File, keepOriginal = false): Promise<PreparedPhoto> {
   const contentType = file.type || {
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
@@ -65,8 +66,8 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   try {
     checkDimensions(image.width, image.height)
     const display = await renderDerivative(image, 2048)
-    const thumbnail = await renderDerivative(image, 900)
-    return { name: file.name, size: file.size, contentType, display, thumbnail }
+    const thumbnail = keepOriginal ? display : await renderDerivative(image, 900)
+    return { name: file.name, size: file.size, contentType, display, thumbnail, original: keepOriginal ? file : undefined }
   } finally {
     image.close()
   }

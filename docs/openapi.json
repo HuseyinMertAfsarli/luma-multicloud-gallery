@@ -3,7 +3,7 @@
   "info": {
     "title": "Luma Photo API",
     "version": "0.3.0",
-    "description": "Phase 03 contract verified with local adapters. Production data routes require durable adapters."
+    "description": "Production data routes require durable adapters. Protected routes require a tenant-issued Entra v2 access token for the Gallery API with the delegated Gallery.Access scope. The AWS workload token is reserved for federation."
   },
   "servers": [
     {

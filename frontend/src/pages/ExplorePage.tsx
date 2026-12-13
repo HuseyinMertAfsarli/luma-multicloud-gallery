@@ -4,18 +4,21 @@ import { PageTitle } from '../components/PageTitle'
 import { PhotoGrid } from '../components/PhotoGrid'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { useGallery } from '../hooks/useGallery'
-import { services } from '../services'
+import { useRemotePage } from '../hooks/useRemotePhotos'
 import { queryPhotos } from '../services/photoQuery'
 import { categories } from '../types/gallery'
 import type { Category } from '../types/gallery'
 
 export function ExplorePage() {
-  const { photoList, loading, error, reload } = useGallery()
+  const { photoList, loading, error, reload, services } = useGallery()
   const [params, setParams] = useSearchParams()
   const text = params.get('q') ?? ''
   const category = categories.find((entry) => entry === params.get('category'))
   const sort = params.get('sort') === 'most-liked' ? 'most-liked' : 'latest'
-  const photos = queryPhotos(photoList, { text, category, sort })
+  const remote = useRemotePage('gallery', { text, category, sort })
+  const photos = services.remote ? remote.photos : queryPhotos(photoList, { text, category, sort })
+  const pending = loading || Boolean(services.remote && remote.loading)
+  const failure = error || (services.remote ? remote.error : '')
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -38,7 +41,7 @@ export function ExplorePage() {
         <div className="search-box">
           <Search size={20} aria-hidden="true" />
           <label className="sr-only" htmlFor="photo-search">Search by title or category</label>
-          <input id="photo-search" type="search" value={text} placeholder="Search by title or category" onChange={(event) => setParam('q', event.target.value)} />
+          <input id="photo-search" type="search" maxLength={120} value={text} placeholder="Search by title or category" onChange={(event) => setParam('q', event.target.value)} />
           {text && <button type="button" className="icon-button" aria-label="Clear search" onClick={() => { setParam('q', ''); document.getElementById('photo-search')?.focus() }}><X size={18} aria-hidden="true" /></button>}
         </div>
         <div className="sort-box">
@@ -54,11 +57,11 @@ export function ExplorePage() {
           {categories.map((entry) => <button key={entry} type="button" aria-pressed={category === entry} onClick={() => selectCategory(entry)}>{entry}</button>)}
         </div>
       </div>
-      {loading && <LoadingState />}
-      {error && <ErrorState message={error} onRetry={reload} />}
-      {!loading && !error && (
+      {pending && !failure && <LoadingState />}
+      {failure && <ErrorState message={failure} onRetry={error ? reload : remote.retry} />}
+      {!pending && !failure && (
         <>
-          <p className="results-count" role="status">{photos.length} {photos.length === 1 ? 'photograph' : 'photographs'} <span>· Local demo</span></p>
+          <p className="results-count" role="status">{photos.length} {photos.length === 1 ? 'photograph' : 'photographs'} {!services.remote && <span>· Local demo</span>}</p>
           {photos.length ? <PhotoGrid photos={photos} /> : (
             <EmptyState title="No photographs found" action={<button className="button button-outline" type="button" onClick={() => {
               setParams({}, { replace: true })
@@ -67,6 +70,7 @@ export function ExplorePage() {
               Try a different search or choose another category.
             </EmptyState>
           )}
+          {remote.nextCursor && <button type="button" className="button button-outline mt-5" onClick={remote.loadMore} disabled={remote.loadingMore}>Load more photographs</button>}
         </>
       )}
     </section>

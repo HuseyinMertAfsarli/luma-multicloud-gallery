@@ -23,7 +23,7 @@ export function PhotoCard({ photo, headingLevel, onDelete }: { photo: Photo; hea
           <p>{photo.photographer}</p>
         </div>
         <div className="photo-actions">
-          <LikeButton photo={photo} />
+          {photo.status === 'ready' ? <LikeButton photo={photo} /> : <span role="status">{photo.status}</span>}
           {onDelete && <button type="button" className="icon-button delete-button" aria-label={`Delete ${photo.title}`} onClick={() => onDelete(photo)}>
             <Trash2 size={16} aria-hidden="true" />
           </button>}

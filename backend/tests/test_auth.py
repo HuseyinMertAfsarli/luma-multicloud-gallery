@@ -96,6 +96,23 @@ def test_wrong_signature_unsigned_and_disallowed_algorithm(api):
         )
 
 
+def test_user_endpoint_rejects_the_signed_workload_token_shape(api):
+    token = api.token(
+        values={
+            "iss": f"https://sts.windows.net/{TENANT}/",
+            "aud": "api://00000000-0000-4000-8000-000000000010",
+            "ver": "1.0",
+            "appid": "00000000-0000-4000-8000-000000000011",
+            "roles": ["Luma.AwsExchange"],
+        },
+        remove=("scp",),
+    )
+    for path in ("/v1/me", "/v1/me/photos", "/v1/me/likes"):
+        result = api.request("GET", path, headers={"Authorization": f"Bearer {token}"})
+        assert result.status == 401
+        assert token not in str(result.data)
+
+
 def test_profile_uses_only_validated_identity(api):
     one = api.request(
         "GET", "/v1/me?userId=imposter", user=ALICE, headers={"X-User-Id": "attacker"}

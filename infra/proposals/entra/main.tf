@@ -1,8 +1,14 @@
-# Design proposal. No service principals, client secrets or consent grants.
+# Separate end-user registrations and consent. This root owns no workload identities.
 terraform {
   required_version = ">= 1.15, < 2.0"
   required_providers {
     azuread = { source = "hashicorp/azuread", version = "= 3.10.0" }
+  }
+  backend "s3" {
+    key          = "entra-user/terraform.tfstate"
+    region       = "eu-north-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 
@@ -21,8 +27,8 @@ variable "tenant_id" {
 variable "frontend_redirect_uri" {
   type = string
   validation {
-    condition     = can(regex("^https://[a-z0-9.-]+/$", var.frontend_redirect_uri))
-    error_message = "Supply the exact verified HTTPS frontend root redirect URI with trailing slash."
+    condition     = can(regex("^https://[a-z0-9.-]+/redirect[.]html$", var.frontend_redirect_uri))
+    error_message = "Supply the exact verified HTTPS frontend redirect bridge URI."
   }
 }
 
@@ -66,6 +72,21 @@ resource "azuread_application" "frontend" {
     }
   }
   depends_on = [azuread_application_identifier_uri.api]
+}
+
+resource "azuread_service_principal" "api" {
+  client_id  = azuread_application.api.client_id
+  depends_on = [azuread_application_identifier_uri.api]
+}
+
+resource "azuread_service_principal" "frontend" {
+  client_id = azuread_application.frontend.client_id
+}
+
+resource "azuread_service_principal_delegated_permission_grant" "gallery" {
+  service_principal_object_id          = azuread_service_principal.frontend.object_id
+  resource_service_principal_object_id = azuread_service_principal.api.object_id
+  claim_values                         = ["Gallery.Access"]
 }
 
 output "api_client_id" { value = azuread_application.api.client_id }

@@ -144,12 +144,13 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 
 ## Phase 07 - Authentication
 
-- [ ] Configure Entra app registrations
-- [ ] Configure frontend MSAL
-- [ ] Implement backend JWT validation
-- [ ] Validate token claims and scopes
-- [ ] Test unauthorized access
-- [ ] Test user ownership isolation
+- [x] Prepare and review the single-tenant Entra registration, service principal, and Gallery.Access consent plan
+- [x] Wire tenant-pinned MSAL and production API adapters locally
+- [x] Verify backend JWT validation and workload-token rejection locally
+- [ ] Deploy and verify the user registrations and delegated consent
+- [ ] Verify live user sign-in, unauthorized access, and ownership isolation
+
+See the [Phase 07A evidence](docs/evidence/azure/phase07a.md) and [approved rollout prerequisites](docs/entra-user-deployment.md).
 
 ## Phase 08 - Analytics
 

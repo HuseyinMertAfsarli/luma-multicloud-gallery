@@ -6,18 +6,20 @@ import { PageTitle } from '../components/PageTitle'
 import { PhotoGrid } from '../components/PhotoGrid'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { useGallery } from '../hooks/useGallery'
-import { services } from '../services'
+import { useRemotePage } from '../hooks/useRemotePhotos'
 import type { Photo } from '../types/gallery'
 
 export function ProfilePage() {
-  const { user, photoList, loading, error, reload, requestSignIn } = useGallery()
+  const { user, photoList, loading, error, reload, requestSignIn, services } = useGallery()
+  const remote = useRemotePage('mine')
+  const production = Boolean(services.remote)
   const [selected, setSelected] = useState<Photo | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [announcement, setAnnouncement] = useState('')
   const [clearing, setClearing] = useState(false)
   const photoHeading = useRef<HTMLHeadingElement>(null)
-  const owned = photoList.filter((photo) => photo.userId === user?.id)
+  const owned = production ? remote.photos : photoList.filter((photo) => photo.userId === user?.id)
   const received = owned.reduce((total, photo) => total + photo.likeCount, 0)
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function ProfilePage() {
     setDeleteError('')
     try {
       if (selected) await services.photos.remove(selected.id)
-      else await services.clearLocalActivity()
+      else await services.clearLocalActivity?.()
       await reload()
       setAnnouncement(selected ? `${selected.title} was deleted.` : 'Local photos and likes were cleared.')
       setSelected(null)
@@ -42,16 +44,17 @@ export function ProfilePage() {
     }
   }
 
-  if (loading) return <div className="shell page-content"><LoadingState /></div>
   if (error) return <div className="shell page-content"><ErrorState message={error} onRetry={reload} /></div>
+  if (loading || remote.loading) return <div className="shell page-content"><LoadingState /></div>
+  if (remote.error) return <div className="shell page-content"><ErrorState message={remote.error} onRetry={remote.retry} /></div>
 
   return (
     <section className="shell page-content profile-page">
       {!user ? (
         <>
           <PageTitle label="Your space" title="Your profile" />
-          <EmptyState title="Open your local profile" action={<button className="button button-primary" type="button" onClick={requestSignIn}>Enter the demo <ArrowRight size={17} aria-hidden="true" /></button>}>
-            Enter the demo to see your photographs and activity in this browser.
+          <EmptyState title={production ? 'Open your profile' : 'Open your local profile'} action={<button className="button button-primary" type="button" onClick={requestSignIn}>{production ? 'Sign in' : 'Enter the demo'} <ArrowRight size={17} aria-hidden="true" /></button>}>
+            {production ? 'Sign in to see your photographs and activity.' : 'Enter the demo to see your photographs and activity in this browser.'}
           </EmptyState>
         </>
       ) : (
@@ -59,7 +62,7 @@ export function ProfilePage() {
           <div className="profile-intro">
             <div className="profile-identity">
               <div className="profile-avatar"><UserRound size={34} strokeWidth={1.4} aria-hidden="true" /></div>
-              <PageTitle label="Local demo profile" title={user.displayName}>{user.bio}</PageTitle>
+              <PageTitle label={production ? 'Your profile' : 'Local demo profile'} title={user.displayName}>{user.bio}</PageTitle>
             </div>
             <dl className="profile-stats">
               <div><dt>Photographs</dt><dd>{owned.length}</dd></div>
@@ -76,13 +79,14 @@ export function ProfilePage() {
             setDeleteError('')
             setSelected(photo)
           }} /> : (
-            <EmptyState title="No photographs yet">Add a photograph to start your local gallery.</EmptyState>
+            <EmptyState title="No photographs yet">{production ? 'Add a photograph to start your gallery.' : 'Add a photograph to start your local gallery.'}</EmptyState>
           )}
-          <button type="button" className="button button-outline mt-5" onClick={() => {
+          {remote.nextCursor && <button type="button" className="button button-outline mt-5" onClick={remote.loadMore} disabled={remote.loadingMore}>Load more photographs</button>}
+          {services.clearLocalActivity && <button type="button" className="button button-outline mt-5" onClick={() => {
             setAnnouncement('')
             setDeleteError('')
             setClearing(true)
-          }}>Clear local photos and likes</button>
+          }}>Clear local photos and likes</button>}
         </>
       )}
       {(selected || clearing) && user && (
@@ -90,7 +94,7 @@ export function ProfilePage() {
           setSelected(null)
           setClearing(false)
         }} busy={deleting}>
-          <p>{selected ? `“${selected.title}” and its likes will be removed from this browser’s gallery.` :
+          <p>{selected ? `“${selected.title}” and its likes will be removed from ${production ? 'the gallery' : 'this browser’s gallery'}.` :
             'All demo uploads, any stored originals from earlier uploads, and all likes will be removed from this browser. The sample photographs will remain.'}</p>
           {deleteError && <p role="alert" className="field-error">{deleteError}</p>}
           <div className="modal-actions">

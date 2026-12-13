@@ -1,13 +1,43 @@
 import type { Photo, PhotoDraft, PhotoQuery, UploadStage, User } from '../types/gallery'
 import type { PreparedPhoto } from './imageFiles'
+import type { AnalyticsService } from '../analytics/events'
 
 export interface PhotosService {
   list(query?: PhotoQuery): Promise<Photo[]>
   remove(photoId: string): Promise<void>
 }
 
-export interface DemoPhotosService extends PhotosService {
-  publish(draft: PhotoDraft, photo: PreparedPhoto, onStage: (stage: UploadStage) => void): Promise<string>
+export interface GalleryPhotosService extends PhotosService {
+  publish(draft: PhotoDraft, photo: PreparedPhoto, onStage: (stage: UploadStage) => void, signal?: AbortSignal): Promise<string>
+}
+
+export type DemoPhotosService = GalleryPhotosService
+
+export type Collection = 'gallery' | 'mine' | 'liked'
+
+export interface PhotoPage {
+  photos: Photo[]
+  nextCursor: string | null
+}
+
+export interface RemotePhotos {
+  page(collection: Collection, query: PhotoQuery, cursor: string | null, signal: AbortSignal): Promise<PhotoPage>
+  detail(photoId: string, signal: AbortSignal): Promise<Photo | null>
+}
+
+export interface GalleryServices {
+  auth: AuthenticationService
+  photos: GalleryPhotosService
+  users: UsersService
+  likes: LikesService
+  analytics: AnalyticsService
+  subscribe?: (changed: () => void) => () => void
+  clearLocalActivity?: () => Promise<void>
+  remote?: RemotePhotos
+  featured?: {
+    ids: readonly string[]
+    story: { id: string; image: string; title: string; alt: string; photographer: string; location: string }
+  }
 }
 
 export interface UsersService {

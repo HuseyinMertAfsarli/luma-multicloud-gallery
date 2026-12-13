@@ -29,7 +29,7 @@ export interface Photo {
   displayDerivative?: true
   likeCount: number
   liked: boolean
-  status: 'processing' | 'ready' | 'failed'
+  status: 'pending' | 'processing' | 'ready' | 'failed' | 'expired'
   createdAt: string
   credit?: PhotoCredit
 }
@@ -47,4 +47,4 @@ export interface PhotoQuery {
   sort?: PhotoSort
 }
 
-export type UploadStage = 'authorizing' | 'saving' | 'complete'
+export type UploadStage = 'authorizing' | 'saving' | 'processing' | 'complete'

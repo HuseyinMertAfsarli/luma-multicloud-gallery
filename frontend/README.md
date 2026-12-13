@@ -13,9 +13,9 @@ $env:VITE_LUMA_MODE = 'demo'
 npm.cmd run dev
 ```
 
-Open `http://localhost:5173`. Choose **Open local demo**, then **Enter local demo** to like, publish, and delete photographs. Microsoft Entra ID sign-in is planned for a later phase.
+Open `http://localhost:5173`. Choose **Open local demo**, then **Enter local demo** to like, publish, and delete photographs. The local demo never opens Microsoft sign-in.
 
-Vite development requires explicit demo opt-in. Remove the demo setting with `Remove-Item Env:VITE_LUMA_MODE -ErrorAction SilentlyContinue` before a normal build. Both omitted mode and explicit `production` select production. Invalid mode, missing public values, and valid public values without real adapters all keep protected routes unavailable. A production build cannot enable the demo. [.env.example](.env.example) lists public settings only, and the [API contract](../docs/frontend-api-contract.md) describes the pending adapters.
+Vite development requires explicit demo opt-in. Both omitted mode and explicit `production` select production. Invalid or missing configuration shows an unavailable page. A configured production build uses the real API and requires a delegated Microsoft access token for protected actions. It cannot enable the demo. [.env.example](.env.example) lists public settings only.
 
 | Route | Page |
 | --- | --- |
@@ -46,7 +46,7 @@ Vite development requires explicit demo opt-in. Remove the demo setting with `Re
 | `src/services/demo` and `src/auth` | IndexedDB demo, local session, idempotent likes, and upload and deletion checks |
 | `src/analytics` | Typed event names and a no-op demo adapter |
 
-The production photos, users, and likes adapters can call the Azure Functions REST API. The API owns JWT validation, data access in DynamoDB, duplicate-like prevention, and ownership checks. The MSAL adapter can acquire scoped Microsoft Entra ID access tokens for those requests. The [API contract](../docs/frontend-api-contract.md) recommends short-lived presigned POST authorization for private S3 uploads and documents PUT as an alternative. The future backend flow creates the pending record, validates contents, strips sensitive metadata, generates the WebP thumbnail in Lambda, and exposes the updated status through the API. A GA4 adapter can map the allowlisted photo and category events without sending personal information. A future host needs an SPA fallback to `index.html` for direct links.
+The production adapters use tenant-specific MSAL authorization code flow with PKCE and renew delegated access tokens through MSAL. Azure Functions validates tokens and handles gallery, profile, likes, and upload authorization. The browser sends the original file directly to the configured regional S3 origin through a short-lived POST form and polls Azure Functions for processing status. Only sanitized derivatives appear in the gallery. Static Web Apps serves `/redirect.html` as a separate MSAL v5 bridge page and uses the SPA fallback for navigation. [API contract](../docs/openapi.json) · [Production rollout](../docs/entra-user-deployment.md)
 
 ## Checks
 
@@ -58,7 +58,7 @@ npm.cmd test
 npm.cmd audit
 ```
 
-Playwright starts an explicit demo on port 4177, the production build with missing configuration on port 4178, and a production-mode development server with synthetic public values on port 4179. Regression tests cover the production gate, local retention and cleanup, keyboard focus and titles, exact byte limits, oversized headers, decode failures, and metadata-safe display copies. To run with an existing Google Chrome installation and refresh the screenshot evidence:
+Playwright starts the demo on port 4177, an unconfigured production build on port 4178, and a configured production-mode test server on port 4179. The production suite verifies PKCE request construction with mocked Microsoft responses, signed-out behavior, direct S3 transport, and token and file destination checks. To run with an existing Google Chrome installation and refresh the screenshot evidence:
 
 ```powershell
 $env:LUMA_BROWSER_CHANNEL = 'chrome'

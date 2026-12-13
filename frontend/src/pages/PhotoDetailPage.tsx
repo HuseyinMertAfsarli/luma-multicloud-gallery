@@ -5,7 +5,7 @@ import { LikeButton } from '../components/LikeButton'
 import { PhotoImage } from '../components/PhotoImage'
 import { ErrorState, LoadingState } from '../components/States'
 import { useGallery } from '../hooks/useGallery'
-import { services } from '../services'
+import { useRemoteDetail } from '../hooks/useRemotePhotos'
 import { NotFoundPage } from './NotFoundPage'
 
 const formatter = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -13,8 +13,9 @@ const formatter = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long'
 export function PhotoDetailPage() {
   const { photoId } = useParams()
   const { state } = useLocation()
-  const { photoList, loading, error, reload } = useGallery()
-  const photo = photoList.find((entry) => entry.id === photoId)
+  const { photoList, loading, error, reload, services } = useGallery()
+  const remote = useRemoteDetail(photoId)
+  const photo = services.remote ? remote.photo : photoList.find((entry) => entry.id === photoId)
   const tracked = useRef<string>(undefined)
   const viewed = photo?.id
   const from = typeof state?.from === 'string' && /^(\/$|\/(explore|liked|profile)(\?|$))/.test(state.from) ? state.from : '/explore'
@@ -25,10 +26,11 @@ export function PhotoDetailPage() {
     if (!viewed || tracked.current === viewed) return
     tracked.current = viewed
     services.analytics.track({ name: 'photo_view' })
-  }, [viewed])
+  }, [viewed, services])
 
-  if (loading) return <div className="shell page-content"><LoadingState /></div>
   if (error) return <div className="shell page-content"><ErrorState message={error} onRetry={reload} /></div>
+  if (loading || remote.loading) return <div className="shell page-content"><LoadingState /></div>
+  if (remote.error) return <div className="shell page-content"><ErrorState message={remote.error} onRetry={remote.retry} /></div>
   if (!photo) return <NotFoundPage photo />
 
   return (
@@ -46,11 +48,11 @@ export function PhotoDetailPage() {
               <dd>{photo.photographer}</dd>
             </div>
             <div>
-              <dt><CalendarDays size={17} aria-hidden="true" /> {photo.credit ? 'Demo publication date' : 'Published locally'}</dt>
+              <dt><CalendarDays size={17} aria-hidden="true" /> {photo.credit ? 'Demo publication date' : services.remote ? 'Published' : 'Published locally'}</dt>
               <dd><time dateTime={photo.createdAt}>{formatter.format(new Date(photo.createdAt))}</time></dd>
             </div>
           </dl>
-          <LikeButton photo={photo} expanded />
+          {photo.status === 'ready' ? <LikeButton photo={photo} expanded /> : <p role="status">Status: {photo.status}</p>}
           {photo.credit && <p className="photo-credit">
             Sample photograph · <a href={photo.credit.source}>Source <ArrowUpRight size={13} aria-hidden="true" /></a>
             <a href={photo.credit.licenseUrl}>{photo.credit.license}</a> · Resized for Luma

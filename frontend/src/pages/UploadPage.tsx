@@ -7,7 +7,6 @@ import { PageTitle } from '../components/PageTitle'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { UploadProgress } from '../components/UploadProgress'
 import { useGallery } from '../hooks/useGallery'
-import { services } from '../services'
 import { maxPhotosPerUser, preparePhoto } from '../services/imageFiles'
 import type { PreparedPhoto } from '../services/imageFiles'
 import { categories } from '../types/gallery'
@@ -17,7 +16,8 @@ type Field = 'title' | 'description' | 'category'
 type FieldErrors = Partial<Record<Field, string>>
 
 export function UploadPage() {
-  const { user, photoList, loading, error, requestSignIn, reload } = useGallery()
+  const { user, photoList, loading, error, requestSignIn, reload, services } = useGallery()
+  const production = Boolean(services.remote)
   const [file, setFile] = useState<PreparedPhoto | null>(null)
   const [checking, setChecking] = useState(false)
   const [fileError, setFileError] = useState('')
@@ -28,7 +28,9 @@ export function UploadPage() {
   const [savedId, setSavedId] = useState('')
   const selection = useRef(0)
   const resultLink = useRef<HTMLAnchorElement>(null)
+  const request = useRef<AbortController>(undefined)
   useEffect(() => { if (savedId) resultLink.current?.focus() }, [savedId])
+  useEffect(() => () => request.current?.abort(), [user?.id])
   const busy = Boolean(stage && !savedId)
   const ownedCount = photoList.filter((photo) => photo.userId === user?.id).length
 
@@ -41,7 +43,7 @@ export function UploadPage() {
     setChecking(true)
     try {
       if (files.length !== 1) throw new Error('Choose one photograph at a time.')
-      const prepared = await preparePhoto(next)
+      const prepared = await preparePhoto(next, production)
       if (id === selection.current) setFile(prepared)
     } catch (error) {
       if (id === selection.current) setFileError(error instanceof Error ? error.message : 'This file could not be read.')
@@ -66,6 +68,7 @@ export function UploadPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (request.current) return
     if (!user) {
       requestSignIn()
       return
@@ -83,14 +86,20 @@ export function UploadPage() {
       return
     }
     setPublishError('')
+    const active = new AbortController()
+    request.current = active
     try {
-      const id = await services.photos.publish({ ...fields, category }, file, setStage)
+      const id = await services.photos.publish({ ...fields, category }, file, setStage, active.signal)
+      if (active.signal.aborted) return
       services.analytics.track({ name: 'photo_upload' })
       await reload()
       setSavedId(id)
     } catch (error) {
+      if (active.signal.aborted) return
       setPublishError(error instanceof Error ? error.message : 'The photograph could not be saved.')
       setStage(undefined)
+    } finally {
+      request.current = undefined
     }
   }
 
@@ -99,9 +108,9 @@ export function UploadPage() {
 
   return (
     <section className="shell page-content upload-page">
-      <PageTitle title="Upload a photograph">Give your image a title, add a little context, and save it to your local gallery.</PageTitle>
-      <p className="demo-note"><HardDrive size={18} aria-hidden="true" /> <span><strong>Local demo.</strong> Display copies stay in this browser after sign-out. New uploads save re-encoded display copies without original file metadata. Use <Link className="underline" to="/profile">Profile</Link> to clear local photos and likes.</span></p>
-      <UploadProgress stage={stage} />
+      <PageTitle title="Upload a photograph">{production ? 'Add the photograph and its details. It appears in the gallery once processing completes.' : 'Give your image a title, add a little context, and save it to your local gallery.'}</PageTitle>
+      {!production && <p className="demo-note"><HardDrive size={18} aria-hidden="true" /> <span><strong>Local demo.</strong> Display copies stay in this browser after sign-out. New uploads save re-encoded display copies without original file metadata. Use <Link className="underline" to="/profile">Profile</Link> to clear local photos and likes.</span></p>}
+      <UploadProgress stage={stage} production={production} />
       {savedId ? (
         <>
           <EmptyState title="Your photograph is ready" action={<Link ref={resultLink} className="button button-primary" to={`/photos/${savedId}`}>View photograph <ArrowRight size={17} aria-hidden="true" /></Link>}>
@@ -143,9 +152,9 @@ export function UploadPage() {
               <p id="alt-hint" className="field-hint">If left blank, the description is used as alt text.</p>
             </div>
             {publishError && <p className="field-error" role="alert">{publishError}</p>}
-            {user && ownedCount >= maxPhotosPerUser && <p className="field-error" role="status">Your local profile can hold up to {maxPhotosPerUser} photographs. Delete one to make room.</p>}
-            <button type="submit" className="button button-primary" disabled={busy || checking || Boolean(user && ownedCount >= maxPhotosPerUser)}>
-              <Upload size={17} aria-hidden="true" /> {user ? 'Publish locally' : 'Enter demo to publish'}
+            {!production && user && ownedCount >= maxPhotosPerUser && <p className="field-error" role="status">Your local profile can hold up to {maxPhotosPerUser} photographs. Delete one to make room.</p>}
+            <button type="submit" className="button button-primary" disabled={busy || checking || Boolean(!production && user && ownedCount >= maxPhotosPerUser)}>
+              <Upload size={17} aria-hidden="true" /> {production ? (user ? 'Upload photograph' : 'Sign in to upload') : (user ? 'Publish locally' : 'Enter demo to publish')}
             </button>
           </div>
         </form>

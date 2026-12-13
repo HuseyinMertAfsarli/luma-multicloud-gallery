@@ -1,11 +1,10 @@
 import { Heart } from 'lucide-react'
 import { useState } from 'react'
 import { useGallery } from '../hooks/useGallery'
-import { services } from '../services'
 import type { Photo } from '../types/gallery'
 
 export function LikeButton({ photo, expanded = false }: { photo: Photo; expanded?: boolean }) {
-  const { user, reload, requestSignIn } = useGallery()
+  const { user, reload, requestSignIn, services } = useGallery()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const label = `Like ${photo.title}`

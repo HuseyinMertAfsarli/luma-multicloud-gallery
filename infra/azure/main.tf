@@ -71,7 +71,7 @@ variable "production_integration" {
       can(regex("^api://[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.production_integration.workload_audience)),
       can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.production_integration.workload_subject)),
       var.production_integration.workload_audience != "api://${var.production_integration.entra_api_client_id}",
-      can(regex("^[A-Za-z][A-Za-z0-9._-]{0,127}$", var.production_integration.entra_scope)),
+      var.production_integration.entra_scope == "Gallery.Access",
       can(regex("^arn:aws:iam::[0-9]{12}:role/luma-student-azure-runtime$", var.production_integration.aws_role_arn)),
       can(regex("^[A-Za-z0-9_.-]{3,255}$", var.production_integration.aws_table)),
       can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.production_integration.aws_bucket)),

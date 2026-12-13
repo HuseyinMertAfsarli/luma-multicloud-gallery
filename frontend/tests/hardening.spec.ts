@@ -12,10 +12,7 @@ test('demo requires an explicit opt-in on a development server', async ({ page }
   await expect(page.getByRole('button', { name: /sign in with microsoft/i })).toHaveCount(0)
 })
 
-for (const [port, message] of [
-  [4178, 'Production configuration is missing or invalid'],
-  [4179, 'Production authentication and API adapters are awaiting integration'],
-] as const) {
+for (const [port, message] of [[4178, 'Production configuration is missing or invalid']] as const) {
   test(`production on port ${port} never opens demo storage or protected routes`, async ({ page }) => {
     const outsideRequests: string[] = []
     page.on('request', (request) => {
