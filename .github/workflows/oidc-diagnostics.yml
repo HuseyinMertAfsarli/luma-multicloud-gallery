@@ -29,3 +29,5 @@ jobs:
           for key in ("iss", "aud", "sub", "ref", "event_name", "repository", "repository_id", "repository_owner_id", "job_workflow_ref"):
               print(f"{key}: {claims.get(key)}")
           PY
+
+# Diagnostic touch: verifies the pull_request OIDC subject. This branch is discarded.
