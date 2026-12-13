@@ -19,6 +19,10 @@ func.cmd start --port 7071
 
 In a second shell, `curl.exe -i http://localhost:7071/v1/health` should return HTTP 200 with `{"status":"ok","ready":false}`. A request to `/v1/photos` or `/v1/me` should return the JSON service-unavailable envelope with HTTP 503. Core Tools 4.17.0 reported an unhealthy `AzureWebJobsStorage` check during this HTTP-only smoke test. The routes still responded with the expected statuses. For features that need Functions host storage, use a local Azurite instance during development. Use `local.settings.example.json` as a template if you need local settings. Keep `local.settings.json` out of source control.
 
+## Production smoke checks
+
+After a deployment, request `/v1/health` and require HTTP 200 with `ready: true`. An anonymous request to `/v1/me` must return HTTP 401 with `UNAUTHENTICATED`.
+
 ## Configuration and identity
 
 | Setting | Purpose |
