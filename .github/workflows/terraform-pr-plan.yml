@@ -1,0 +1,48 @@
+name: Terraform PR fixture plans
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Fixture plan (${{ matrix.root }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - root: infra/aws
+            fixture: private_media_and_bounded_processor
+          - root: infra/azure
+            fixture: production_wiring_uses_managed_identity_and_versionless_vault_reference
+          - root: infra/frontend
+            fixture: distribution_uses_oac_https_and_targeted_spa_routing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - name: Validate and summarize the mocked plan
+        shell: bash
+        env:
+          ROOT: ${{ matrix.root }}
+          FIXTURE: ${{ matrix.fixture }}
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          work=$(mktemp -d "$RUNNER_TEMP/terraform-fixture.XXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          git archive HEAD -- "$ROOT" | tar -x -C "$work"
+          terraform -chdir="$work/$ROOT" init -backend=false -lockfile=readonly -input=false
+          terraform -chdir="$work/$ROOT" validate -no-color
+          if ! terraform -chdir="$work/$ROOT" test -filter=tests/boundaries.tftest.hcl -verbose -json > "$work/report.jsonl"; then
+            jq -r 'select(.type == "diagnostic") | .diagnostic.summary' "$work/report.jsonl"
+            exit 1
+          fi
+          python3 scripts/tf_fixture_summary.py "$ROOT" "$FIXTURE" "$work/report.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
