@@ -7,7 +7,7 @@
 - Sign in to GitHub, AWS, Azure and GA4 using existing owner sessions. Keep sign-in and MFA outside the recording. Use an existing approved test account if demonstrating second-account isolation.
 - Open the tabs below and close unrelated accounts. Turn off notifications. Hide account e-mail, real photos, tokens, private media URLs, state contents, credentials, consumer billing details, and unrelated resource data.
 - Prepare one small synthetic photo, a title and description without personal information, and a category. Have the previous sanitized JPEG, PNG, WebP and expiry evidence open so the recording can demonstrate coverage without creating three new uploads or waiting for an expiry timer.
-- Open the [actual AWS cost screenshot](evidence/cost-aws-2026-12-13.png) and [actual Azure cost screenshot](evidence/cost-azure-2026-12-13.png). Capture native console views as well if the instructor requires them. Check the UTC or Istanbul date range and whether billing displays pre-credit usage. Keep recordings and submission artifacts private until the owner approves release.
+- Open the [actual AWS cost screenshot](evidence/aws-cost-console.png) and [actual Azure cost screenshot](evidence/azure-cost-console.png). Capture native console views as well if the instructor requires them. Check the UTC or Istanbul date range and whether billing displays pre-credit usage. Keep recordings and submission artifacts private until the owner approves release.
 
 ## Recording sequence
 
