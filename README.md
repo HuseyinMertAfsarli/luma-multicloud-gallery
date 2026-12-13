@@ -69,3 +69,22 @@ The owner confirmed live sign-in, upload, processing, profile, gallery, likes, d
 Git history records one author identity, the repository owner **HuseyinMertAfsarli**. The owner performed the documented production sign-in, photo and GA4 Realtime checks and authorized the cloud rollout. No other team member contributions are documented. [Commit history](https://github.com/HuseyinMertAfsarli/luma-multicloud-gallery/commits/main/)
 
 **Cleanup starts only after recording, review and separate owner approval.** Preserve the cost screenshots, approved data and state recovery copies. Disable deployment, drain active work, review each destroy plan, and retain budgets and remote-state recovery until reconciliation is complete. [Teardown sequence](docs/SUBMISSION_CHECKLIST.md#teardown-after-the-video-and-review-window)
+
+### Actual Cloud Costs and Budget Alerts
+
+Captured on December 13, 2026.
+
+Both cloud providers have a monthly budget of $5.
+The observed project costs remain below $0.01 per provider.
+
+#### AWS Budget
+![AWS Budget](docs/evidence/aws-budget-console.png)
+
+#### AWS Actual Cost
+![AWS Cost](docs/evidence/aws-cost-console.png)
+
+#### Azure Budget
+![Azure Budget](docs/evidence/azure-budget-console.png)
+
+#### Azure Actual Cost
+![Azure Cost](docs/evidence/azure-cost-console.png)
