@@ -4,6 +4,13 @@ Luma lets users sign in with Microsoft, upload photographs, browse and like publ
 
 **[Open the production gallery](https://drps8bpm1kvvf.cloudfront.net)** · [API health](https://func-luma-student-e2luma.azurewebsites.net/v1/health) · [API contract](docs/openapi.json) · [Submission checklist and requirements matrix](docs/SUBMISSION_CHECKLIST.md) · [Demo script](docs/DEMO_VIDEO_SCRIPT.md)
 
+## Demo Video
+
+Watch the full project demonstration on YouTube:
+
+[Watch Luma Multi-Cloud Demo](https://youtu.be/ZAhfnj8CuGg)
+
+
 ## Architecture
 
 ```mermaid
