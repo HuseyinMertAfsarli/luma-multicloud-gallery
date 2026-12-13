@@ -1,0 +1,3 @@
+# Optional overrides. Every value below already has a non-secret default in variables.tf.
+aws_account_id       = "000000000000"
+frontend_bucket_name = "luma-frontend-example"

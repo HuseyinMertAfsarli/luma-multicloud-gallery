@@ -202,3 +202,7 @@ See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B eviden
 - [ ] Share repository with instructor
 - [ ] Destroy unused cloud resources
 - [ ] Verify cleanup
+
+## Phase 07C hosting recovery
+
+Azure Static Web Apps deployment is blocked: the original and a replacement Free resource both reject every deployment token. Frontend hosting moved to private S3 and CloudFront (applied 10 added, 0 changed, 0 destroyed; Deployed; generic page verified; see [frontend hosting](docs/frontend-hosting.md)). Pending approval: an MSAL header correction and three single-resource origin migration plans (Azure Functions, Entra redirect URI, photo bucket CORS). Luma is not yet published, and sign-in and the photo workflow remain unverified.

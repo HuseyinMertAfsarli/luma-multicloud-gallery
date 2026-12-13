@@ -49,3 +49,22 @@ The failure is therefore not caused by trailing characters or by a stale token. 
 The saved plan `phase07c-replacement-swa.tfplan` (SHA-256 `070ace65…5ca4`, 1 add, 0 change, 0 destroy) applied once. It created `swa-luma-student-e2luma-wus2`: Free SKU, West US 2, `DeploymentToken` policy, hostname `mango-coast-0e3cbd31e.4.azurestaticapps.net`. The unmodified Azure placeholder returns HTTP 200 over HTTPS, and the environment reports `WaitingForDeployment`. Commit `6cc362b` added the `replacement_frontend` code default (so a fresh plan using only the standard production var file shows no changes), the `active_frontend` switch, three tests (7 of 7 pass), `deploy-check/index.html`, and a workflow `artifact` input (`verification` or `luma`). The secret was then set from the new resource's token only, via stdin without a trailing newline.
 
 Run 49117974893 (`artifact=verification`): the `verify-hosting` job executed and `deploy` was skipped, as intended. The deployment action failed with `ApiToken is invalid`, the same error as on the original resource. The new environment stayed `WaitingForDeployment`, so the rejection happens before any upload and cannot be explained by the earlier stuck upload. The token has the normal Static Web Apps format. Failures now span two resources, two regions, three tokens, a Windows CLI and an Ubuntu runner, so the cause is the Static Web Apps deployment service or subscription, not an individual resource, token or client. No further Static Web Apps attempts were made and no cutover plans were generated.
+
+## CloudFront frontend hosting (2026-12-13)
+
+The reviewed plan `infra/frontend/phase07c-frontend-hosting.tfplan` (SHA-256 `c28dd06c…1257`) applied once: 10 added, 0 changed, 0 destroyed. Origin `https://drps8bpm1kvvf.cloudfront.net`, bucket `luma-frontend-d67ec4aa3fed`, distribution `E1YBD53HUM2Z87`. Live checks: distribution `Deployed` and enabled, `PriceClass_100`, default certificate, redirect-to-https, OAC `always`/`sigv4`, all four public-access blocks, AES256, BucketOwnerEnforced, bucket policy scoped to the distribution ARN plus an HTTPS-only deny. The photo bucket's public-access blocks and the other six state keys were unchanged. A fresh plan showed no changes.
+
+The generic page (`deploy-check/index.html`) was published with `LUMA_REQUIRE_REDIRECT=0`. Verification passed: HTTP redirects to HTTPS, HTTPS 200, SPA route returns the index, a missing JavaScript file returns 403 and not HTML, HSTS and CSP present, direct anonymous S3 read returns 403, and the served page hash matches the local file. The Luma application is not published. Sign-in and the photo workflow remain unverified.
+
+The scripts were hardened (fixed bucket and account, no deletion on deploy, unique temporary directory, referenced-asset and content-type checks, read-back of metadata, separate prune script) and pass 15 offline stub tests.
+
+MSAL review: the source uses `loginPopup`/`logoutPopup`, the redirect bridge and `acquireTokenSilent` (with a possible hidden-iframe fallback). The applied CSP (`frame-ancestors 'none'`, DENY, no `frame-src`) would block that fallback, so the correction below is prepared, not applied.
+
+Prepared, unapplied plans (each 0 add, 1 change, 0 destroy):
+
+| Plan | SHA-256 | Change |
+|---|---|---|
+| `infra/frontend/phase07c-frontend-msal-headers.tfplan` | `31ed6cf2…a4ba` | `aws_cloudfront_response_headers_policy.frontend`: `frame-src` Microsoft login, `frame-ancestors 'self'`, SAMEORIGIN |
+| `infra/azure/phase07c-cloudfront-origin.tfplan` | `8e8bca86…8b8b` | `azapi_resource.api`: platform CORS and `LUMA_CORS_ORIGINS` set to the CloudFront origin |
+| `infra/proposals/entra/phase07c-cloudfront-redirect.tfplan` | `abb88941…eafc` | `azuread_application.frontend`: SPA redirect URI is the CloudFront `/redirect.html` |
+| `infra/aws/phase07c-cloudfront-s3-cors.tfplan` | `c900a8c3…da639` | `aws_s3_bucket_cors_configuration.photos`: allowed origin is the CloudFront origin |

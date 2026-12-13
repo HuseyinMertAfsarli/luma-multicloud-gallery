@@ -138,23 +138,25 @@ run "replacement_frontend_is_free_and_staged" {
   }
 }
 
-run "replacement_cutover_switches_single_origin" {
+run "explicit_frontend_origin_replaces_static_web_app_dependency" {
   command = plan
   variables {
-    replacement_frontend = { name_suffix = "wus2", location = "westus2" }
-    active_frontend      = "replacement"
+    frontend_origin = "https://dexample.cloudfront.net"
   }
   assert {
-    condition     = ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://replacement.example.invalid"
-    error_message = "Cutover must allow exactly the replacement origin."
+    condition = (
+      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://dexample.cloudfront.net" &&
+      one(azapi_resource.api.body.properties.siteConfig.cors.allowedOrigins) == "https://dexample.cloudfront.net" &&
+      !azapi_resource.api.body.properties.siteConfig.cors.supportCredentials
+    )
+    error_message = "An explicit frontend origin must be the only allowed browser origin."
   }
 }
 
-run "cutover_requires_replacement" {
+run "reject_wildcard_and_path_origins" {
   command = plan
   variables {
-    replacement_frontend = null
-    active_frontend      = "replacement"
+    frontend_origin = "https://*.cloudfront.net/path"
   }
-  expect_failures = [var.active_frontend]
+  expect_failures = [var.frontend_origin]
 }
