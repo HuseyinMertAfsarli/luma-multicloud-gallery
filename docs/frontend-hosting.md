@@ -33,7 +33,7 @@ scripts/prune-frontend-assets.sh frontend/dist [--apply]      # separate cleanup
 bash scripts/tests/test-frontend-scripts.sh                   # offline stub tests
 ```
 
-The bucket and AWS account are constants in the scripts, so any other bucket or account fails closed. Deployment never deletes. Upload order is `assets/`, other static files, `redirect.html`, then `index.html`. Every file needs a known content type, every local asset referenced by the HTML must exist, any failed upload stops publication, and each key's content type and cache control are read back. Stale hashed assets stay until the separate prune script is run, which keeps anything referenced by the live HTML. The verification script checks the HTTPS redirect, index, `redirect.html` (production), SPA fallback, a missing asset (an error, not HTML), headers, anonymous direct S3 access (403) and, for the generic page, an exact hash.
+The bucket and AWS account are constants in the scripts, so any other bucket or account fails closed. Deployment never deletes. Upload order is `assets/`, other static files, `redirect.html`, then `index.html`. Every file needs a known content type, every local asset referenced by the HTML must exist, any failed upload stops publication, and each key's content type and cache control are read back. Stale hashed assets stay until the separate prune script is run, which keeps anything referenced by the live HTML. Deployment verification compares the served index, redirect bridge and analytics frame with the exact production build. It also checks the HTTPS redirect, SPA fallback, missing assets, security headers and anonymous S3 rejection.
 
 ## GitHub Actions (prepared, not yet usable)
 
@@ -47,13 +47,12 @@ Role permissions (nothing else):
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::luma-frontend-d67ec4aa3fed" },
     { "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject"], "Resource": "arn:aws:s3:::luma-frontend-d67ec4aa3fed/*" }
   ]
 }
 ```
 
-`s3:GetObject` is required because the deploy script reads back each uploaded key with `HeadObject` and verifies its metadata. Deletion is deliberately absent: `scripts/prune-frontend-assets.sh` is a separate manual operation (it would need `s3:DeleteObject` on `assets/*` only, granted to an operator, not to the pipeline). No access to the photo bucket, DynamoDB, state or Terraform. Add `cloudfront:CreateInvalidation` on the distribution ARN only if the optional invalidation is used. This is the frontend slice of the Phase 09 OIDC work; the OIDC role for infrastructure deployment is separate. The Azure SWA deployment secret and action are no longer used.
+`s3:GetObject` is required because the deploy script reads back each uploaded key with `HeadObject` and verifies its metadata. Deletion is deliberately absent: `scripts/prune-frontend-assets.sh` is a separate manual operation (it would need `s3:DeleteObject` on `assets/*` only, granted to an operator, not to the pipeline). No access to the photo bucket, DynamoDB, state or Terraform. If an invalidation is needed, the owner runs it against the Luma distribution. CI has no CloudFront or infrastructure role. The Azure SWA deployment secret and action are no longer used.
 
 ## Hostname migration (completed 2026-12-13)
 

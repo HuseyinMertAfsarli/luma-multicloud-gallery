@@ -1,7 +1,7 @@
 name: CI
 
 # Pull request checks and the verification gate reused by the deploy workflow.
-# Pull request jobs never receive write-capable cloud credentials: the only cloud login is the read-only plan identity.
+# This workflow never requests cloud credentials or reads production state.
 on:
   pull_request:
   workflow_call:
@@ -105,6 +105,7 @@ jobs:
           java -version
           echo "LUMA_DYNAMODB_LOCAL_DIR=$RUNNER_TEMP/ddb" >> "$GITHUB_ENV"
       - name: Unit and integration tests (none may be skipped)
+        shell: bash
         run: |
           python -m pytest -q -rs -p no:cacheprovider | tee "$RUNNER_TEMP/pytest.log"
           if grep -q '^SKIPPED' "$RUNNER_TEMP/pytest.log"; then echo "Integration tests were skipped"; exit 1; fi

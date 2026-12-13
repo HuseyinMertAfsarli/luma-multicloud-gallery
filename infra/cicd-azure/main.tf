@@ -1,7 +1,6 @@
 # GitHub Actions identities for Azure. User-assigned managed identities with GitHub OIDC federated credentials:
 # no client secrets, no certificates, no Entra application registrations and no Graph permissions.
-# The identities live in their own resource group so that the apply identity (Contributor on the application
-# resource group) cannot edit its own federated credentials. Applied manually by the owner, never by CI.
+# The owner manages infrastructure and RBAC. CI can publish only to the existing Function App.
 terraform {
   required_version = ">= 1.15, < 2.0"
   required_providers {
@@ -62,26 +61,11 @@ variable "function_app_name" {
 }
 
 locals {
-  tags     = { Project = "luma", Environment = "student", Component = "cicd" }
-  issuer   = "https://token.actions.githubusercontent.com"
-  audience = "api://AzureADTokenExchange"
-  main     = "${var.github_subject_prefix}:ref:refs/heads/main"
-  pr       = "${var.github_subject_prefix}:pull_request"
-
-  app_scope             = "/subscriptions/${var.subscription_id}/resourceGroups/${var.application_resource_group}"
-  function_app          = "${local.app_scope}/providers/Microsoft.Web/sites/${var.function_app_name}"
-  keyvault_user_role_id = "4633458b-17de-408a-b874-0445c86b69e6"
-  blob_owner_role_id    = "b7e6dc6d-f1e8-4753-8033-0f276bb0955b"
-  assignable            = "{${local.keyvault_user_role_id}, ${local.blob_owner_role_id}}"
-  # The apply identity may create or delete only the two role assignments the Azure root manages.
-  rbac_condition = "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals ${local.assignable})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals ${local.assignable}))"
-
-  identities = {
-    plan   = { name = "id-luma-gh-plan", subjects = { pull_request = local.pr, main = local.main } }
-    apply  = { name = "id-luma-gh-apply", subjects = { main = local.main } }
-    deploy = { name = "id-luma-gh-deploy-backend", subjects = { main = local.main } }
-  }
-  federations = merge([for key, identity in local.identities : { for name, subject in identity.subjects : "${key}-${name}" => { identity = key, subject = subject } }]...)
+  tags         = { Project = "luma", Environment = "student", Component = "cicd" }
+  issuer       = "https://token.actions.githubusercontent.com"
+  audience     = "api://AzureADTokenExchange"
+  main         = "${var.github_subject_prefix}:ref:refs/heads/main"
+  function_app = "/subscriptions/${var.subscription_id}/resourceGroups/${var.application_resource_group}/providers/Microsoft.Web/sites/${var.function_app_name}"
 }
 
 resource "azurerm_resource_group" "cicd" {
@@ -91,57 +75,28 @@ resource "azurerm_resource_group" "cicd" {
 }
 
 resource "azurerm_user_assigned_identity" "github" {
-  for_each            = local.identities
-  name                = each.value.name
+  name                = "id-luma-gh-deploy-backend"
   resource_group_name = azurerm_resource_group.cicd.name
   location            = azurerm_resource_group.cicd.location
   tags                = local.tags
 }
 
 resource "azurerm_federated_identity_credential" "github" {
-  for_each                  = local.federations
-  name                      = "github-${each.key}"
-  user_assigned_identity_id = azurerm_user_assigned_identity.github[each.value.identity].id
+  name                      = "github-deploy-main"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github.id
   audience                  = [local.audience]
   issuer                    = local.issuer
-  subject                   = each.value.subject
-}
-
-# Pull requests and main: read the application resource group to plan. No write, no data-plane access.
-resource "azurerm_role_assignment" "plan_reader" {
-  scope                            = local.app_scope
-  role_definition_name             = "Reader"
-  principal_id                     = azurerm_user_assigned_identity.github["plan"].principal_id
-  skip_service_principal_aad_check = true
-}
-
-# Main only, manually dispatched workflow: manage resources in the application resource group, nothing subscription-wide.
-resource "azurerm_role_assignment" "apply_contributor" {
-  scope                            = local.app_scope
-  role_definition_name             = "Contributor"
-  principal_id                     = azurerm_user_assigned_identity.github["apply"].principal_id
-  skip_service_principal_aad_check = true
-}
-
-resource "azurerm_role_assignment" "apply_rbac_administrator" {
-  scope                            = local.app_scope
-  role_definition_name             = "Role Based Access Control Administrator"
-  principal_id                     = azurerm_user_assigned_identity.github["apply"].principal_id
-  skip_service_principal_aad_check = true
-  condition_version                = "2.0"
-  condition                        = local.rbac_condition
+  subject                   = local.main
 }
 
 # Main only: publish the backend package to the one Function App. Website Contributor cannot touch other resources.
 resource "azurerm_role_assignment" "deploy_website_contributor" {
   scope                            = local.function_app
   role_definition_name             = "Website Contributor"
-  principal_id                     = azurerm_user_assigned_identity.github["deploy"].principal_id
+  principal_id                     = azurerm_user_assigned_identity.github.principal_id
   skip_service_principal_aad_check = true
 }
 
 output "tenant_id" { value = var.tenant_id }
 output "subscription_id" { value = var.subscription_id }
-output "plan_client_id" { value = azurerm_user_assigned_identity.github["plan"].client_id }
-output "apply_client_id" { value = azurerm_user_assigned_identity.github["apply"].client_id }
-output "deploy_client_id" { value = azurerm_user_assigned_identity.github["deploy"].client_id }
+output "deploy_client_id" { value = azurerm_user_assigned_identity.github.client_id }

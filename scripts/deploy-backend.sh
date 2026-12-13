@@ -21,8 +21,11 @@ az functionapp deployment source config-zip --subscription "$SUBSCRIPTION_ID" --
 
 tries="${LUMA_HEALTH_RETRIES:-30}"; pause="${LUMA_HEALTH_SLEEP:-10}"
 for _ in $(seq 1 "$tries"); do
-  body="$(curl -fsS --max-time 15 "$HEALTH_URL" 2>/dev/null || true)"
-  if echo "$body" | tr -d ' ' | grep -q '"ready":true'; then echo "Backend deployed and ready."; exit 0; fi
+  if body="$(curl -fsS --max-time 15 "$HEALTH_URL" 2>/dev/null)" &&
+    "${PYTHON:-python3}" -c 'import json, sys; result = json.load(sys.stdin); sys.exit(not (isinstance(result, dict) and result.get("status") == "ok" and result.get("ready") is True))' <<<"$body" 2>/dev/null; then
+    echo "Backend deployed and ready."
+    exit 0
+  fi
   sleep "$pause"
 done
 fail "backend did not report ready:true after deployment"

@@ -2,10 +2,9 @@
 """Summarize `terraform show -json` output as resource addresses and actions only.
 
 Nothing from resource attributes, outputs or variables is ever printed, so the summary is safe for CI logs and PR
-summaries. The SHA-256 over the sorted summary lines is the approval token that the apply workflow must match.
+summaries. Approval applies to a separately reviewed saved plan, never to this summary.
 """
 
-import hashlib
 import json
 import sys
 
@@ -19,10 +18,6 @@ def summarize(plan: dict) -> list[str]:
         address = str(change.get("address", "?"))
         lines.append(f"{address}\t{'+'.join(actions)}")
     return sorted(lines)
-
-
-def digest(lines: list[str]) -> str:
-    return hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest()
 
 
 def main() -> int:
@@ -46,7 +41,6 @@ def main() -> int:
           f"delete {counts['delete']}, replace {counts['replace']})")
     for line in lines:
         print(line.replace("\t", "  "))
-    print(f"summary-sha256: {digest(lines)}")
     return 0
 
 

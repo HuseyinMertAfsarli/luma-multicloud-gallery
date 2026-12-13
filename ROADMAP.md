@@ -173,19 +173,15 @@ See [analytics](docs/analytics.md).
 
 ## Phase 09 - CI/CD
 
-See [CI/CD and OIDC](docs/cicd.md). Prepared and verified offline; the IAM plans are not applied.
+See [CI/CD and OIDC](docs/cicd.md). Production CI/CD remains disabled and the final identity plans are unapplied.
 
-- [x] Design OIDC trust with immutable repository subjects and separate plan, apply and deploy identities
-- [x] Implement the AWS and Azure identity roots with offline tests (6 and 5 tests)
-- [x] Prepare saved plans: AWS 7 additions, Azure 12 additions (hashes in the evidence)
-- [x] Implement PR checks (secret scan, script tests, frontend, backend with DynamoDB Local, Terraform offline matrix, read-only plan workflow)
-- [x] Implement merge-to-main deployment (backend only when changed, frontend, live verification) and the hash-gated infrastructure apply workflow
-- [x] Commit non-secret production inputs for clean-checkout reproducibility
-- [x] Verify real OIDC subject format with the diagnostics workflow (main and pull_request, matching the plans)
-- [x] Verify CI on a clean GitHub runner (all jobs passed)
-- [ ] Review and apply the AWS and Azure identity plans
-- [ ] Set repository variables and enable `CICD_ENABLED`
-- [ ] Verify real pull request and merge runs, and that a wrong hash refuses to apply
+- [x] Preserve credential-free PR checks and the accepted clean-runner CI result
+- [x] Verify the real immutable OIDC subject format
+- [x] Limit cloud OIDC to the two application deployment identities on main
+- [x] Keep infrastructure applies owner-operated with exact saved plans and plan hashes
+- [x] Prepare final identity plans with three AWS additions and four Azure additions
+- [ ] Apply the separately approved identity plans and enable `CICD_ENABLED`
+- [ ] Run one owner-reviewed PR plan and verify automatic AWS frontend and Azure backend deployment
 
 ## Phase 10 - Verification
 

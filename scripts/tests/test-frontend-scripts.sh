@@ -63,4 +63,41 @@ reset; "$root/scripts/deploy-frontend.sh" "$gen" >/dev/null 2>&1; [ $? -ne 0 ]; 
 reset; "$root/scripts/prune-frontend-assets.sh" "$prod" >/dev/null 2>&1; [ ! -e "$STATE/deleted" ]; ok "prune is a dry run by default" $?
 reset; "$root/scripts/prune-frontend-assets.sh" "$prod" --apply >/dev/null 2>&1; [ "$(cat "$STATE/deleted")" = "delete assets/old-111.js" ]; ok "prune removes only stale unreferenced assets" $?
 
+export PROD_FIXTURE="$prod"
+curl() {
+  local output='' status='' head=0 url=''
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -o) output="$2"; shift;;
+      -w) status="$2"; shift;;
+      --max-time) shift;;
+      -fsSI) head=1;;
+      http*) url="$1";;
+    esac
+    shift
+  done
+  case "$url" in
+    http:*) [ -n "$status" ] && printf 301;;
+    */assets/does-not-exist.js|*s3.eu-north-1.amazonaws.com*) [ -n "$status" ] && printf 403;;
+    *)
+      if [ "$head" = 1 ]; then
+        printf 'Strict-Transport-Security: max-age=31536000\nContent-Security-Policy: default-src self\n'
+      elif [ -n "$status" ]; then
+        printf 200
+      elif [ "${BAD_BRIDGE:-}" = true ] && [[ "$url" == */redirect.html ]]; then
+        cp "$PROD_FIXTURE/index.html" "$output"
+      else
+        local entry="${url##*/}"
+        case "$entry" in redirect.html|analytics.html) ;; *) entry=index.html;; esac
+        cp "$PROD_FIXTURE/$entry" "$output"
+      fi;;
+  esac
+}
+export -f curl
+"$root/scripts/verify-frontend-hosting.sh" https://host.example.invalid "$prod/index.html" >/dev/null 2>&1
+ok "hosting verifies all exact entry points" $?
+BAD_BRIDGE=true "$root/scripts/verify-frontend-hosting.sh" https://host.example.invalid "$prod/index.html" >/dev/null 2>&1
+[ $? -ne 0 ]; ok "hosting rejects an index page substituted for the redirect bridge" $?
+unset -f curl
+
 echo "passed=$pass failed=$failn"; [ "$failn" = 0 ]

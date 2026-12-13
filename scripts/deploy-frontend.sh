@@ -38,19 +38,30 @@ meta_cache() { case "$1" in assets/*) echo "$immutable";; *.html) echo "$revalid
 
 # Every file in the build must have a known content type (fail closed).
 (cd "$src" && find . -type f | sed 's|^\./||' | LC_ALL=C sort) > "$work/all"
-: > "$work/order"
-grep '^assets/' "$work/all" >> "$work/order" || true
-grep -v '^assets/' "$work/all" | grep -v -e '^index\.html$' -e '^redirect\.html$' >> "$work/order" || true
-grep -x 'redirect.html' "$work/all" >> "$work/order" || true
-echo index.html >> "$work/order"
+awk '
+  /^assets\// { print; next }
+  $0 == "redirect.html" { redirect = $0; next }
+  $0 != "index.html" { other[++count] = $0 }
+  END {
+    for (i = 1; i <= count; i++) print other[i]
+    if (redirect != "") print redirect
+    print "index.html"
+  }
+' "$work/all" > "$work/order"
 while IFS= read -r key; do meta_type "$key" >/dev/null || fail "no content type for $key"; done < "$work/order"
 
 # Every local asset referenced by an HTML entry point must exist in the build.
-for page in index.html redirect.html; do
+for page in index.html redirect.html analytics.html; do
   [ -f "$src/$page" ] || continue
-  { grep -oE '(src|href)="/[^"]+"' "$src/$page" || true; } | sed -E 's/^(src|href)="\/(.*)"$/\2/' | while IFS= read -r ref; do
-    [ -f "$src/$ref" ] || fail "$page references missing file $ref"
-  done
+  if grep -oE '(src|href)="/[^"]+"' "$src/$page" > "$work/refs"; then
+    while IFS= read -r ref; do
+      ref=${ref#*=\"/}
+      ref=${ref%\"}
+      [ -f "$src/$ref" ] || fail "$page references missing file $ref"
+    done < "$work/refs"
+  elif [ "$?" -ne 1 ]; then
+    fail "could not inspect $page"
+  fi
 done
 
 while IFS= read -r key; do

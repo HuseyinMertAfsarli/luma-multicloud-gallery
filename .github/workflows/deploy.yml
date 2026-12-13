@@ -1,7 +1,7 @@
 name: Deploy
 
-# Merge to main: verify, summarize infrastructure drift, then publish the backend and frontend with short-lived OIDC credentials.
-# Infrastructure changes are never applied automatically; see infra-apply.yml.
+# Main only: verify and publish application packages with short-lived OIDC credentials.
+# The owner handles infrastructure outside GitHub Actions.
 on:
   push:
     branches: [main]
@@ -20,7 +20,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TERRAFORM_VERSION: "1.17.3"
   VITE_LUMA_MODE: production
   VITE_LUMA_API_ORIGIN: https://func-luma-student-e2luma.azurewebsites.net
   VITE_LUMA_ENTRA_TENANT_ID: 15c7c97c-990d-4145-9796-7d40eef61977
@@ -31,12 +30,21 @@ env:
   FRONTEND_ORIGIN: https://drps8bpm1kvvf.cloudfront.net
 
 jobs:
+  main-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require main
+        run: test "$GITHUB_REF" = refs/heads/main
+
   verify:
+    needs: main-only
     uses: ./.github/workflows/ci.yml
 
   changes:
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       backend: ${{ steps.diff.outputs.backend }}
     steps:
@@ -51,49 +59,19 @@ jobs:
         run: |
           backend=true
           if [ "$FORCE" != true ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- backend functions/image_processor/requirements.txt; then backend=false; fi
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- backend functions/image_processor/requirements.txt; then
+              backend=false
+            else
+              status=$?
+              if [ "$status" -ne 1 ]; then exit "$status"; fi
+            fi
           fi
           echo "backend=$backend" >> "$GITHUB_OUTPUT"
           echo "Backend deployment needed: $backend"
 
-  infra-drift-summary:
-    needs: verify
-    if: vars.CICD_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
-        with:
-          terraform_version: ${{ env.TERRAFORM_VERSION }}
-          terraform_wrapper: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.12"
-      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
-        with:
-          role-to-arn: arn:aws:iam::390625802072:role/luma-gh-terraform-plan
-          aws-region: eu-north-1
-      - uses: Azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID_PLAN }}
-          tenant-id: 15c7c97c-990d-4145-9796-7d40eef61977
-          subscription-id: e424076e-5294-47f8-a472-eabe48feb069
-      - run: python3 functions/image_processor/build_package.py
-      - name: Pending infrastructure changes (read-only; apply with the Infra Apply workflow and the printed hash)
-        run: |
-          for root in aws frontend azure cicd-aws cicd-azure; do
-            { echo "### Terraform plan: $root"; echo '```'; scripts/ci-terraform.sh plan "$root" || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-
   deploy-backend:
     needs: [verify, changes]
-    if: needs.changes.outputs.backend == 'true' && vars.CICD_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.backend == 'true' && vars.CICD_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -116,8 +94,8 @@ jobs:
       - run: scripts/deploy-backend.sh "$RUNNER_TEMP/luma-api.zip"
 
   deploy-frontend:
-    needs: [verify, deploy-backend]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.deploy-backend.result == 'success' || needs.deploy-backend.result == 'skipped') && vars.CICD_ENABLED == 'true' }}
+    needs: [verify, changes, deploy-backend]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.CICD_ENABLED == 'true' && needs.verify.result == 'success' && needs.changes.result == 'success' && (needs.deploy-backend.result == 'success' || (needs.changes.outputs.backend == 'false' && needs.deploy-backend.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -144,4 +122,4 @@ jobs:
       - name: Publish (assets first, entry points last, nothing deleted)
         run: scripts/deploy-frontend.sh frontend/dist
       - name: Verify the live site
-        run: scripts/verify-frontend-hosting.sh "$FRONTEND_ORIGIN"
+        run: scripts/verify-frontend-hosting.sh "$FRONTEND_ORIGIN" frontend/dist/index.html

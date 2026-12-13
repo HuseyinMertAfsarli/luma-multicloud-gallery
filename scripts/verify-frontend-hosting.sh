@@ -1,18 +1,46 @@
 #!/usr/bin/env bash
-# Verify the CloudFront + private S3 hosting. Usage: scripts/verify-frontend-hosting.sh <https-origin> [expected-index-file]
-set -uo pipefail
-origin="${1:?origin}"; bucket="luma-frontend-d67ec4aa3fed"; expected="${2:-}"
-fail=0; check() { if [ "$2" = "$3" ]; then echo "PASS $1"; else echo "FAIL $1 (got '$2', want '$3')"; fail=1; fi; }
-code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-check "HTTP redirects to HTTPS" "$(code "http://${origin#https://}/")" 301
-check "HTTPS index" "$(code "$origin/")" 200
-[ "${LUMA_REQUIRE_REDIRECT:-1}" = 1 ] && check "redirect.html reachable" "$(code "$origin/redirect.html")" 200
-check "SPA route returns index" "$(curl -s "$origin/gallery/example" | head -c 15 | tr 'A-Z' 'a-z')" "<!doctype html>"
-miss=$(code "$origin/assets/does-not-exist.js"); case "$miss" in 403|404) echo "PASS missing asset is an error ($miss)";; *) echo "FAIL missing asset returned $miss"; fail=1;; esac
-check "HSTS header present" "$(curl -sI "$origin/" | grep -ci '^strict-transport-security')" 1
-check "CSP header present" "$(curl -sI "$origin/" | grep -ci '^content-security-policy')" 1
-direct=$(code "https://$bucket.s3.eu-north-1.amazonaws.com/index.html"); check "direct anonymous S3 read denied" "$direct" 403
+# Verify CloudFront and private S3. Usage: scripts/verify-frontend-hosting.sh <https-origin> [expected-index-file]
+set -euo pipefail
+origin="${1:?origin}"
+expected="${2:-}"
+bucket="luma-frontend-d67ec4aa3fed"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+fail() { echo "FAIL $*" >&2; exit 1; }
+code() { curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$@"; }
+check_code() {
+  local label="$1" wanted="$2" received
+  received="$(code "$3")" || fail "$label request failed"
+  [ "$received" = "$wanted" ] || fail "$label returned $received, expected $wanted"
+  echo "PASS $label"
+}
+download() {
+  curl -fsS --max-time 20 -o "$2" "$1" || fail "could not read $1"
+}
+
+check_code "HTTP redirects to HTTPS" 301 "http://${origin#https://}/"
+check_code "HTTPS index" 200 "$origin/"
+download "$origin/" "$work/index"
+download "$origin/gallery/example" "$work/route"
+cmp -s "$work/index" "$work/route" || fail "SPA route does not serve the index"
 if [ -n "$expected" ]; then
-  check "served page equals expected file" "$(curl -s "$origin/" | sha256sum | cut -d' ' -f1)" "$(sha256sum "$expected" | cut -d' ' -f1)"
+  cmp -s "$expected" "$work/index" || fail "served index differs from the reviewed build"
 fi
-exit $fail
+if [ "${LUMA_REQUIRE_REDIRECT:-1}" = 1 ]; then
+  for entry in redirect.html analytics.html; do
+    check_code "$entry is reachable" 200 "$origin/$entry"
+    if [ -n "$expected" ]; then
+      download "$origin/$entry" "$work/entry"
+      cmp -s "$(dirname "$expected")/$entry" "$work/entry" || fail "served $entry differs from the reviewed build"
+    fi
+  done
+fi
+
+missing="$(code "$origin/assets/does-not-exist.js")" || fail "missing asset request failed"
+case "$missing" in 403|404) ;; *) fail "missing asset returned $missing";; esac
+curl -fsSI --max-time 20 "$origin/" > "$work/headers" || fail "could not read production headers"
+grep -qi '^strict-transport-security:' "$work/headers" || fail "HSTS header missing"
+grep -qi '^content-security-policy:' "$work/headers" || fail "CSP header missing"
+check_code "direct anonymous S3 read denied" 403 "https://$bucket.s3.eu-north-1.amazonaws.com/index.html"
+echo "PASS CloudFront content and security checks"

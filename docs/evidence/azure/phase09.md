@@ -1,5 +1,7 @@
 # Phase 09 preparation evidence (2026-12-13)
 
+The first two sections record the original preparation and its accepted baseline. The final security correction supersedes the original identity plans and cloud workflows.
+
 Sanitized. Nothing here has been applied. Saved plans are gitignored binaries; the hashes below identify the reviewed artifacts.
 
 | Plan | Path | SHA-256 | Actions |
@@ -20,3 +22,12 @@ GitHub facts that shaped the design: the repository is private on a personal Fre
 - **Residual risk to note:** a pull request run uses the workflow files from the pull request merge ref, so a collaborator with write access could change `pr-plan.yml` and obtain the read-only plan identity. That identity cannot write cloud resources, but it can read the Terraform state files of five roots. In this repository the only writer is the owner. Treat any additional collaborator as able to read state.
 
 Not yet verified and not claimed: that the plan role's read permissions are sufficient (this shows up as AccessDenied in the first real plan runs), a real pull request plan run, a real deploy to production through OIDC, and that Infra Apply refuses a wrong hash end to end. The offline script tests cover the refusal logic.
+
+
+## Final security correction
+
+The previous identity plans remain unapplied. The private repository has `CICD_ENABLED` unset. AWS listed no existing `luma-gh-*` role, and the Azure CI resource group was absent. Both deployment identities trust only the previously verified immutable `main` subject. Neither PR jobs nor any CI role have production Terraform state access. The owner runs reviewed PR plans locally and applies manually after approving the exact saved binary and source commit.
+
+The final plans create three AWS resources and four Azure resources, with zero updates, destroys or replacements. AWS grants only frontend object publication and read-back. Azure grants Website Contributor only on the existing Function App and no Azure RBAC assignment authority. [Final plan paths, SHA-256 values and rollout instructions](../../cicd.md).
+
+Targeted verification passed 12 Python helper tests, 18 shell publication and hosting checks, and 6 Terraform tests across the two identity roots. Terraform formatting and validation, actionlint, and the tracked-file secret scan passed. The clean-runner test history, GA4 acceptance and real OIDC subject verification remain accepted. Live assumption of the new deployment roles, the owner-reviewed PR plan, and first automatic application deployments are pending.
