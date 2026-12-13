@@ -39,7 +39,8 @@ jobs:
           work=$(mktemp -d "$RUNNER_TEMP/terraform-fixture.XXXXXX")
           trap 'rm -rf "$work"' EXIT
           git archive HEAD -- "$ROOT" | tar -x -C "$work"
-          terraform -chdir="$work/$ROOT" init -backend=false -lockfile=readonly -input=false
+          # Allow platform checksum metadata only in the disposable copy. Keep locked versions.
+          terraform -chdir="$work/$ROOT" init -backend=false -input=false
           terraform -chdir="$work/$ROOT" validate -no-color
           if ! terraform -chdir="$work/$ROOT" test -filter=tests/boundaries.tftest.hcl -verbose -json > "$work/report.jsonl"; then
             jq -r 'select(.type == "diagnostic") | .diagnostic.summary' "$work/report.jsonl"
