@@ -70,11 +70,11 @@ variable "replacement_frontend" {
 }
 
 variable "frontend_origin" {
-  description = "Exact HTTPS origin of the production frontend, used for Function App CORS and LUMA_CORS_ORIGINS. Null keeps the legacy Static Web App hostname until the CloudFront origin is set."
+  description = "Exact HTTPS origin of the production frontend (CloudFront), used for Function App CORS and LUMA_CORS_ORIGINS. It does not depend on any Static Web App."
   type        = string
-  default     = null
+  default     = "https://drps8bpm1kvvf.cloudfront.net"
   validation {
-    condition     = var.frontend_origin == null || can(regex("^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?$", var.frontend_origin))
+    condition     = can(regex("^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?$", var.frontend_origin))
     error_message = "Use one exact HTTPS origin without a path, port or wildcard."
   }
 }
@@ -111,7 +111,7 @@ locals {
   storage_name     = "lumafunc${var.suffix}"
   package_name     = "function-packages"
   tags             = { Project = "luma", Environment = "student" }
-  frontend_url     = var.frontend_origin != null ? var.frontend_origin : "https://${azapi_resource.frontend.output.properties.defaultHostname}"
+  frontend_url     = var.frontend_origin
   cursor_secret    = "luma-cursor-signing"
   cursor_reference = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.functions.vault_uri}secrets/${local.cursor_secret}/)"
   production_settings = var.production_integration == null ? {} : {

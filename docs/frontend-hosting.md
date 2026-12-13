@@ -48,23 +48,16 @@ Role permissions (nothing else):
   "Version": "2012-10-17",
   "Statement": [
     { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::luma-frontend-d67ec4aa3fed" },
-    { "Effect": "Allow", "Action": ["s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::luma-frontend-d67ec4aa3fed/*" }
+    { "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject"], "Resource": "arn:aws:s3:::luma-frontend-d67ec4aa3fed/*" }
   ]
 }
 ```
 
-No access to the photo bucket, DynamoDB, state or Terraform. Add `cloudfront:CreateInvalidation` on the distribution ARN only if the optional invalidation is used. This is the frontend slice of the Phase 09 OIDC work; the OIDC role for infrastructure deployment is separate. The Azure SWA deployment secret and action are no longer used.
+`s3:GetObject` is required because the deploy script reads back each uploaded key with `HeadObject` and verifies its metadata. Deletion is deliberately absent: `scripts/prune-frontend-assets.sh` is a separate manual operation (it would need `s3:DeleteObject` on `assets/*` only, granted to an operator, not to the pipeline). No access to the photo bucket, DynamoDB, state or Terraform. Add `cloudfront:CreateInvalidation` on the distribution ARN only if the optional invalidation is used. This is the frontend slice of the Phase 09 OIDC work; the OIDC role for infrastructure deployment is separate. The Azure SWA deployment secret and action are no longer used.
 
-## Hostname migration (after the distribution exists)
+## Hostname migration (completed 2026-12-13)
 
-The origin `https://ACTUAL.cloudfront.net` is the `frontend_origin` output. Each step is a separately reviewed plan:
-
-1. `infra/frontend`: apply the MSAL header correction plan first.
-2. `infra/azure`: set `frontend_origin` (it replaces the derivation from a Static Web App). This changes platform CORS and `LUMA_CORS_ORIGINS` only, with credentials disabled.
-3. `infra/proposals/entra`: `frontend_redirect_uri = "https://ACTUAL.cloudfront.net/redirect.html"`, which changes only the SPA redirect URI. Client IDs are unchanged.
-4. `infra/aws`: `browser_origins` (the photo bucket CORS) must be exactly the new origin, with no old origin or wildcard.
-5. Set the repository variables, run the generic-page verification, then publish Luma, then sign-in and the photo test.
-6. Make the CloudFront origin the committed default for `frontend_origin` so omitted tfvars cannot revert it.
+The production origin is `https://drps8bpm1kvvf.cloudfront.net`. It is a committed, non-secret default in every root, so an omitted ignored tfvars file cannot revert it: `frontend_origin` in `infra/azure` (Function App platform CORS and `LUMA_CORS_ORIGINS`, no Static Web App dependency), `frontend_redirect_uri` in `infra/proposals/entra` (the single SPA redirect URI), and `browser_origins` in `infra/aws` (photo bucket CORS). Local development must override `browser_origins` explicitly. The ignored local `build/phase07b/aws-cors.tfvars.json` now holds the same origin.
 
 ## Removing the failed Static Web Apps (separate approval)
 

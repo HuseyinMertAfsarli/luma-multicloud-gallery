@@ -205,4 +205,4 @@ See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B eviden
 
 ## Phase 07C hosting recovery
 
-Azure Static Web Apps deployment is blocked: the original and a replacement Free resource both reject every deployment token. Frontend hosting moved to private S3 and CloudFront (applied 10 added, 0 changed, 0 destroyed; Deployed; generic page verified; see [frontend hosting](docs/frontend-hosting.md)). Pending approval: an MSAL header correction and three single-resource origin migration plans (Azure Functions, Entra redirect URI, photo bucket CORS). Luma is not yet published, and sign-in and the photo workflow remain unverified.
+Azure Static Web Apps rejected every deployment token on two resources, so the frontend is hosted on private S3 and CloudFront (see [frontend hosting](docs/frontend-hosting.md)). The production origin is applied across Azure CORS, the Entra redirect URI and the photo bucket CORS, and Luma is published and reachable. Pending: approval of the final MSAL header plan, the owner Microsoft sign-in, one photo workflow, and a reviewed removal of the two failed Static Web Apps.

@@ -15,7 +15,9 @@ variable "aws_account_id" {
   }
 }
 variable "browser_origins" {
-  type = set(string)
+  type        = set(string)
+  description = "Exact browser origins allowed by the photo bucket CORS. The default is the production CloudFront frontend; local development must override it explicitly."
+  default     = ["https://drps8bpm1kvvf.cloudfront.net"]
   validation {
     condition = length(var.browser_origins) > 0 && length(var.browser_origins) <= 8 && alltrue([
       for origin in var.browser_origins : can(regex("^https://[a-z0-9.-]+(:[0-9]+)?$|^http://(localhost|127[.]0[.]0[.]1):[0-9]+$", origin))

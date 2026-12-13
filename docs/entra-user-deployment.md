@@ -10,7 +10,7 @@ The project operator authenticated to the correct tenant as an enabled Member wi
 
 The reviewed six-addition Entra plan ran once in Phase 07B. Microsoft Graph confirmed the two applications, two service principals, API identifier URI, and a tenant-wide grant for exactly `Gallery.Access`. The production SPA client ID is `accea436-a542-497d-8f7f-1eca1f930e98`. The API client ID is `3673ea1b-6056-4a33-91b5-8b43e2c75375`. The production build already contains these public IDs and the tenant-specific authority. The isolated Entra state is in `entra-user/terraform.tfstate`. Keep the local identifier URI lifecycle fix with the Entra root so the parent application does not plan to remove the URI managed by the separate resource.
 
-The approved S3 CORS update is also live. The production HTTPS origin is the sole allowed origin. For future read-only AWS drift checks, use `build/phase07b/aws-cors.tfvars.json` after the baseline local inputs, or supply the equivalent production origin as an explicit variable. Both applied artifacts are historical records. [Verified deployment and artifact hashes](evidence/azure/phase07b.md)
+The approved S3 CORS update is also live. The production HTTPS origin is the sole allowed origin. For future read-only AWS drift checks, the committed `browser_origins` default is now the CloudFront production origin and needs no extra file. Older instructions that use `build/phase07b/aws-cors.tfvars.json` are superseded; its content now equals the default. If you supply the origin manually, supply it as an explicit variable. Both applied artifacts are historical records. [Verified deployment and artifact hashes](evidence/azure/phase07b.md)
 
 ## Phase 07C rollout status
 

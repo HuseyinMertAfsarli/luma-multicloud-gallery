@@ -25,7 +25,9 @@ variable "tenant_id" {
 }
 
 variable "frontend_redirect_uri" {
-  type = string
+  type        = string
+  description = "Exact production redirect bridge URI. Default is the CloudFront frontend."
+  default     = "https://drps8bpm1kvvf.cloudfront.net/redirect.html"
   validation {
     condition     = can(regex("^https://[a-z0-9.-]+/redirect[.]html$", var.frontend_redirect_uri))
     error_message = "Supply the exact verified HTTPS frontend redirect bridge URI."

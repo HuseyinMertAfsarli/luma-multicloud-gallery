@@ -70,7 +70,7 @@ run "private_storage_and_fail_closed_settings" {
       ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["AzureWebJobsStorage__credential"] == "managedidentity" &&
       !contains(keys(({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })), "AzureWebJobsStorage") &&
       !contains(keys(({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })), "LUMA_PERSISTENCE") &&
-      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://generated.example.invalid" &&
+      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://drps8bpm1kvvf.cloudfront.net" &&
       azapi_resource.api.body.properties.keyVaultReferenceIdentity == azurerm_user_assigned_identity.functions.id &&
       alltrue([for policy in azapi_update_resource.no_basic_publishing : !policy.body.properties.allow]) &&
       azurerm_key_vault.functions.sku_name == "standard" &&
@@ -132,7 +132,7 @@ run "replacement_frontend_is_free_and_staged" {
       azapi_resource.frontend_replacement[0].body.sku.name == "Free" &&
       azapi_resource.frontend_replacement[0].location == "westus2" &&
       azapi_resource.frontend_replacement[0].name == "swa-luma-student-sample-wus2" &&
-      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://generated.example.invalid"
+      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://drps8bpm1kvvf.cloudfront.net"
     )
     error_message = "The replacement must be Free and must not change the active CORS origin."
   }

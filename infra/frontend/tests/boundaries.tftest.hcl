@@ -90,7 +90,7 @@ run "security_headers_allow_only_exact_origins" {
     condition = alltrue([
       strcontains(local.csp, "connect-src 'self' https://func-luma-student-e2luma.azurewebsites.net"),
       strcontains(local.csp, "https://login.microsoftonline.com"),
-      strcontains(local.csp, "frame-src https://login.microsoftonline.com;"),
+      strcontains(local.csp, "frame-src 'self' https://login.microsoftonline.com;"),
       strcontains(local.csp, "frame-ancestors 'self'"),
       !strcontains(local.csp, "frame-ancestors *"),
       !strcontains(local.csp, "https://login.microsoftonline.com *"),
