@@ -173,15 +173,17 @@ See [analytics](docs/analytics.md).
 
 ## Phase 09 - CI/CD
 
-See [CI/CD and OIDC](docs/cicd.md). Production CI/CD remains disabled and the final identity plans are unapplied.
+See [CI/CD and OIDC](docs/cicd.md) and the [live acceptance evidence](docs/evidence/azure/phase09.md).
 
 - [x] Preserve credential-free PR checks and the accepted clean-runner CI result
 - [x] Verify the real immutable OIDC subject format
 - [x] Limit cloud OIDC to the two application deployment identities on main
 - [x] Keep infrastructure applies owner-operated with exact saved plans and plan hashes
 - [x] Prepare final identity plans with three AWS additions and four Azure additions
-- [ ] Apply the separately approved identity plans and enable `CICD_ENABLED`
-- [ ] Run one owner-reviewed PR plan and verify automatic AWS frontend and Azure backend deployment
+- [x] Apply the approved AWS and Azure identity plans, verify zero drift and released locks, and enable `CICD_ENABLED`
+- [x] Verify all 12 GitHub checks and three owner-local production plans on the exact acceptance PR head
+- [x] Verify automatic Azure backend deployment from the acceptance merge and AWS frontend deployment from the workflow correction push
+- [ ] Resolve the assignment requirement for an automatic PR Terraform plan without granting untrusted PRs production state access
 
 ## Phase 10 - Verification
 

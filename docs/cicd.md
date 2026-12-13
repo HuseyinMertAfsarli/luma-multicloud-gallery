@@ -13,7 +13,7 @@ The immutable repository prefix is `repo:HuseyinMertAfsarli@190253707/luma-multi
 
 CI receives no permission on the S3 state bucket. If delegating backend permissions to a future owner-operated Terraform identity, scope `s3:ListBucket` to the root's backend prefixes and grant `s3:GetObject` and `s3:PutObject` on the exact state key. Use a separate statement with `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on the exact `.tflock` key. Keep both `s3:DeleteObject` and `s3:DeleteObjectVersion` out of the state-key permissions. Use native S3 locks during owner applies. [S3 backend IAM requirements](https://developer.hashicorp.com/terraform/language/backend/s3)
 
-GitHub Free does not enforce branch protection or rulesets on this private repository. Required environment reviewers are also unavailable on this plan for private repositories. Keep repository write access with trusted owners, review changes before updating `main`, and treat any commit on `main` as able to use the deployment identities once enabled. These operating rules are owner procedures. [Branch protection availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) ? [Deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+GitHub Free does not enforce branch protection or rulesets on this private repository. Required environment reviewers are also unavailable on this plan for private repositories. Keep repository write access with trusted owners, review changes before updating `main`, and treat any commit on `main` as able to use the deployment identities once enabled. These operating rules are owner procedures. [Branch protection availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) · [Deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 ## Plan an owner-reviewed pull request
 
@@ -29,7 +29,7 @@ git fetch origin "pull/$pr/head"
 test "$(git rev-parse FETCH_HEAD)" = "$head"
 git diff "origin/main...$head"
 # Continue only after reviewing the full diff and its execution inputs.
-git worktree add --detach "build/phase09/pr-$pr" "$head"
+git -c core.autocrlf=false worktree add --detach "build/phase09/pr-$pr" "$head"
 (
   cd "build/phase09/pr-$pr"
   "${PYTHON:-python3}" functions/image_processor/build_package.py
@@ -41,57 +41,29 @@ git worktree add --detach "build/phase09/pr-$pr" "$head"
 
 A Terraform error stops the command. The helper prints only addresses and action counts and removes temporary plan files. Review any change in full before approving a separate saved apply plan. Save and approve the actual binary SHA-256 and the exact clean Git commit. Keep binary plans, state and local inputs outside Git and GitHub artifacts.
 
-## Apply the final identity plans and verify OIDC
+## Applied identity plans and release verification
 
-The previous identity plans are obsolete. The final plans below have been inspected and are unapplied. Apply only after the owner separately approves both exact saved plans and their reviewed Git checkpoint.
+Both exact Phase 09 identity plans were applied once. The binaries are local audit artifacts. Use a fresh, reviewed saved plan for any future identity changes.
 
-| Plan | Add / change / destroy / replace | SHA-256 |
+| Applied plan | Add / change / destroy / replace | SHA-256 |
 | --- | --- | --- |
 | `infra/cicd-aws/phase09-final-ci-aws.tfplan` | 3 / 0 / 0 / 0 | `9a430712edec41af36f3168c48568ee5819868c5386ead12b05e59ec8fa4abdd` |
 | `infra/cicd-azure/phase09-final-ci-azure.tfplan` | 4 / 0 / 0 / 0 | `dc61a21f1238eb1444c392cb7980fa57cc665c8c02e16bb2130945a79961e50a` |
 
-For future manual infrastructure changes, set `CICD_ENABLED=false` and drain all queued or active Deploy runs before taking the owner apply lock. Coordinate a pause on pushes and workflow dispatches to `main` until the apply and read-only post-apply verification finish. Keep CI/CD disabled if an apply or verification fails. This procedure coordinates workstation applies with Actions. The Actions concurrency group serializes deploy runs within GitHub.
+For future manual infrastructure changes, set `CICD_ENABLED=false` and drain all queued and active Deploy runs before taking the owner apply lock. Pause pushes and workflow dispatches to `main` until the apply and read-only post-apply verification finish. Keep CI/CD disabled if an apply or verification fails. Verify the exact owner-reviewed commit and binary plan hash immediately before applying.
 
-Run from the repo root in PowerShell after approval. Substitute the reviewed checkpoint SHA from the delivery report.
-
-```powershell
-$commit = '<approved checkpoint SHA>'
-if ((git rev-parse HEAD) -ne $commit -or (git status --porcelain)) { throw 'Expected the clean approved checkout' }
-$env:AWS_PROFILE = 'default'
-if ((aws sts get-caller-identity --region eu-north-1 --query Account --output text) -ne '390625802072') { throw 'Wrong AWS account' }
-if ((az account show --query id -o tsv) -ne 'e424076e-5294-47f8-a472-eabe48feb069') { throw 'Wrong Azure subscription' }
-$vars = gh variable list --json name,value
-if ($LASTEXITCODE -or (($vars | ConvertFrom-Json | Where-Object name -eq CICD_ENABLED).value -eq 'true')) { throw 'Cannot verify that CI/CD is disabled' }
-$active = gh run list --workflow deploy.yml --limit 100 --json status
-if ($LASTEXITCODE -or ($active | ConvertFrom-Json | Where-Object status -ne completed)) { throw 'Wait for Deploy runs to drain' }
-$awsPlan = 'phase09-final-ci-aws.tfplan'
-$azurePlan = 'phase09-final-ci-azure.tfplan'
-if ((Get-FileHash "infra/cicd-aws/$awsPlan").Hash -ne '9a430712edec41af36f3168c48568ee5819868c5386ead12b05e59ec8fa4abdd') { throw 'Unexpected AWS plan' }
-if ((Get-FileHash "infra/cicd-azure/$azurePlan").Hash -ne 'dc61a21f1238eb1444c392cb7980fa57cc665c8c02e16bb2130945a79961e50a') { throw 'Unexpected Azure plan' }
-terraform '-chdir=infra/cicd-aws' apply -input=false '-lock-timeout=300s' $awsPlan
-if ($LASTEXITCODE) { throw 'Reconcile AWS before continuing' }
-terraform '-chdir=infra/cicd-azure' apply -input=false '-lock-timeout=300s' $azurePlan
-if ($LASTEXITCODE) { throw 'Reconcile Azure before continuing' }
-foreach ($root in 'infra/cicd-aws','infra/cicd-azure') {
-  terraform "-chdir=$root" plan -input=false -detailed-exitcode
-  if ($LASTEXITCODE) { throw "Post-apply drift or error in $root" }
-}
-$client = terraform '-chdir=infra/cicd-azure' output -raw deploy_client_id
-if ($LASTEXITCODE -or !$client) { throw 'Missing Azure deploy client ID' }
-gh variable set AZURE_CLIENT_ID_DEPLOY --body $client
-if ($LASTEXITCODE) { throw 'Could not set the public deploy client ID' }
-gh variable set CICD_ENABLED --body true
-if ($LASTEXITCODE) { throw 'Could not enable CI/CD' }
-```
-
-Open one real PR, confirm its checks run without cloud login, and run the owner-reviewed local plan above against the same head. Merge from a trusted account and watch the automatically triggered deployment. For a merge with backend changes, both deploy jobs must pass. For a docs-only merge, verify automatic frontend deployment and run the following manual backend-inclusive acceptance once.
+The current repository variables are `CICD_ENABLED=true` and `AZURE_CLIENT_ID_DEPLOY` set to the Terraform-managed Azure identity's public client ID. Follow an automatic merge deployment with the commands below. For a docs-only merge outside the backend path, only the frontend is expected to deploy. A manual backend-inclusive deployment must target `main`.
 
 ```powershell
 gh run list --workflow deploy.yml --branch main --event push --limit 3
 gh run watch <merge-run-id> --exit-status
 gh workflow run deploy.yml --ref main -f force_backend=true
-gh run list --workflow deploy.yml --branch main --event workflow_dispatch --limit 3
-gh run watch <manual-run-id> --exit-status
 ```
 
-Check the role assumption in the AWS credential step, Azure OIDC login and One Deploy, backend health, and verified CloudFront publication. Any failed or unexpectedly skipped required job blocks acceptance. [Phase 09 evidence](evidence/azure/phase09.md)
+Follow the live logs for Azure OIDC login and One Deploy, AWS role assumption and private S3 publication, backend readiness, and byte-for-byte CloudFront verification of all three HTML entry points. [Phase 09 evidence](evidence/azure/phase09.md)
+
+The acceptance merge completed Azure OIDC and One Deploy. The same run exposed an incorrect AWS credentials action input. Changing it to `role-to-assume` triggered a successful automatic AWS frontend deployment with the same application source and permissions. The corrected run skipped the backend because no backend files changed. [Azure merge run](https://github.com/HuseyinMertAfsarli/luma-multicloud-gallery/actions/runs/49146170110) · [AWS correction run](https://github.com/HuseyinMertAfsarli/luma-multicloud-gallery/actions/runs/49146931748)
+
+## Assignment limitation
+
+[The project specification](../PROJECT_SPEC.md) calls for pull requests to run checks and Terraform planning. The current GitHub workflow runs checks and offline Terraform validation, while owner-local production planning is recorded on the PR. A minimal safe follow-up is an automatic, credential-free Terraform plan against isolated synthetic state and mocked providers, with an explicit label identifying the result as non-production. If the assignment requires a production-backed plan in GitHub, keep an owner approval gate for the specific reviewed commit and design a trusted planning workflow before granting narrowly scoped state access.

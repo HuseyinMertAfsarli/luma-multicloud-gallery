@@ -9,7 +9,7 @@ A photo-sharing project with a verified browser-local demo, a locally tested Azu
 
 ## Cloud infrastructure
 
-- Azure Static Web Apps
+- Amazon CloudFront
 - Azure Functions
 - Azure Key Vault
 - AWS S3
@@ -20,11 +20,11 @@ A photo-sharing project with a verified browser-local demo, a locally tested Azu
 
 ## Project Status
 
-The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads automatically reached `READY` through private S3 and Lambda. The production Static Web Apps origin is now the sole S3 CORS origin. The browser demo remains available locally. [API contract](docs/frontend-api-contract.md) · [AWS evidence](docs/evidence/aws/README.md) · [Roadmap](ROADMAP.md)
+The production frontend is served from private S3 through CloudFront. The Azure Functions API uses Microsoft Entra user authentication and an Azure managed identity to obtain short-lived AWS credentials. Photo originals remain private in S3. Lambda creates sanitized derivatives and records processing status in DynamoDB. The browser demo remains available locally. [Production gallery](https://drps8bpm1kvvf.cloudfront.net) · [Frontend hosting](docs/frontend-hosting.md) · [API contract](docs/frontend-api-contract.md)
 
-Phase 05B.3 deployed Azure hosting in East US 2. Phase 07C applied the production settings and published the reviewed Functions package through Microsoft Entra One Deploy. The API reports `ready:true`, and anonymous profile requests receive HTTP 401. The Free Static Web App still serves its placeholder. Browser preflights need the pending Function App CORS correction before the frontend is ready for acceptance. [Azure deployment evidence](docs/evidence/azure/phase07c.md) · [Azure infrastructure](infra/azure/README.md)
+The production browser flow previously passed owner sign-in, synthetic upload, processing, gallery and profile display, like and unlike, and deletion. GA4 runs in an isolated, consent-gated frame. [Production acceptance](docs/evidence/azure/phase07c-acceptance.md) · [Analytics](docs/analytics.md)
 
-Phase 06B.3 verified live Azure managed identity federation to AWS and access to the Key Vault cursor secret. Phase 07B deployed the two single-tenant Entra user applications, their service principals, the API identifier URI, and delegated `Gallery.Access` consent. Real user sign-in and the browser-to-cloud photo flow remain pending. [Federation evidence](docs/evidence/azure/phase06b3.md) · [Phase 07B evidence](docs/evidence/azure/phase07b.md) · [Production rollout](docs/entra-user-deployment.md)
+GitHub pull requests run credential-free CI. The owner runs the production Terraform plan locally against the exact reviewed PR head. Automatic runs from `main` have deployed the Azure backend and AWS frontend using short-lived OIDC credentials. [CI/CD runbook](docs/cicd.md) · [Phase 09 evidence](docs/evidence/azure/phase09.md)
 
 ## Local frontend
 
