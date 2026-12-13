@@ -2,7 +2,7 @@
 
 Phase 05B.3 used the approved East US 2 plan once and deployed the verified Linux backend package. The [deployment evidence](../../docs/evidence/azure/phase05b3.md) records live hostnames, smoke-test results, security controls and the case-only Terraform drift. The original plan and approval are historical. Review and approve any future infrastructure change against the current Azure state.
 
-Phase 06A verified a live no-change plan after normalizing only the `serverFarms` path segment to Azure's returned `serverfarms` spelling. The updated package and Entra workload plan await separate authorization. [Phase 06A evidence](../../docs/evidence/azure/phase06a.md)
+Phase 06A verified a live no-change plan after normalizing only the `serverFarms` path segment to Azure's returned `serverfarms` spelling. Phase 06B deployed the workload audience and AWS role and created the cursor secret. The original fail-closed package remains the backend baseline. Production settings, end-user authentication and the backend rollout require separate approval. [Phase 06A evidence](../../docs/evidence/azure/phase06a.md) · [Phase 06B.3 evidence](../../docs/evidence/azure/phase06b3.md)
 
 ## Verify the target and prepare the plan
 
@@ -74,9 +74,17 @@ curl.exe -i "$apiOrigin/v1/photos"
 
 Expect HTTP 200 with `{"status":"ok","ready":false}` for liveness after code deployment, and HTTP 503 on data routes while dependencies are absent. The empty host route prefix keeps the OpenAPI paths at `/v1/*`. Health reflects local service composition. Verify remote AWS connectivity separately with signed-in requests and a bounded AWS operation in the later integration phase. Validate package start-up and cold latency at 512 MB before any production cutover.
 
-When integration is separately approved, provision a generated high-entropy cursor key of at least 32 bytes inside Key Vault through an owner-authorized secret writer. Use a secret value file with `az keyvault secret set --vault-name <vault> --name luma-cursor-signing --file <protected-file> --output none` or an equivalent approved workflow. Protect the temporary value file and remove it after verifying the write. Store only the versionless reference from `cursor_secret_reference` as `LUMA_CURSOR_SECRET` in approved Terraform-managed app settings. The platform resolves it using the Function App's managed identity. Keep the value out of arguments, state and source control.
+The cursor key already exists in Key Vault. When the production settings plan is separately approved, set `LUMA_CURSOR_SECRET` to the versionless `cursor_secret_reference` output. Verify App Service resolves the reference using the attached identity designated by `keyVaultReferenceIdentity`. Keep the value out of arguments, state and source control. [Cursor secret lifecycle](../../docs/azure-secret-management.md)
 
 Enable durable configuration only after the live workload, vault and Entra checks. Supply the verified `production_integration` object in a separately reviewed Azure plan. Terraform sets `LUMA_AWS_CREDENTIAL_SOURCE=azure_managed_identity`, the selected identity IDs, the exact workload audience and subject, and the versionless cursor reference. Keep the durable application disabled until its prerequisites are verified. [Federation sequence](../../docs/azure-aws-federation.md) · [Cursor secret lifecycle](../../docs/azure-secret-management.md)
+
+## Production integration sequence
+
+1. Review the separate end-user Entra proposal using the live Static Web Apps root redirect URI. The user API is single-tenant and uses v2 tokens with the delegated `Gallery.Access` scope. Review service principal creation and delegated admin consent for the actual SPA and API separately. Keep the workload application and existing application-only assignment separate.
+2. After the genuine API client ID exists, combine it with the verified AWS role, table and bucket, workload audience and subject, and the short `Gallery.Access` scope in `production_integration`. Save a reviewed Azure hosting plan for the Function App settings only. Verify `keyVaultReferenceIdentity` selects the deployed user-assigned identity and `LUMA_CURSOR_SECRET` contains the versionless reference.
+3. After separate authorization, apply the settings and publish a hash-reviewed production backend ZIP. Verify reference resolution, authenticated pagination, valid and invalid Entra token behavior, and fail-closed responses. Leave the Phase 05B.3 archive available for rollback.
+4. Review the S3 CORS change for the exact production frontend origin. The API already derives its CORS origin from the live Static Web Apps hostname. Validate production-origin and foreign-origin preflight behavior after separately approving and applying S3 CORS.
+5. Build the production frontend using the actual API origin, tenant, SPA client ID, and fully qualified API scope URI. Publish and verify end-to-end login and private media only after the backend and exact browser origins are ready.
 
 For GitHub Actions, use a separate Azure GitHub OIDC deployment identity with repository, branch or protected environment restrictions and Website Contributor scoped to this app. Use `azure/login` and `Azure/functions-action` with the artifact, `sku: flexconsumption` and remote build off. The Azure workload identity uses separate credentials and role scopes. Leave FTP and SCM publish profile authentication disabled.
 

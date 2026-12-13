@@ -130,7 +130,10 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 - [x] Verify and revoke temporary Entra Blob access limited to the approved probe paths
 - [x] Retrieve and validate a live private workload probe result
 - [x] Review a saved AWS role trust plan with verified workload claims and inspect the existing runtime policy scope
-- [ ] Validate secure Azure-to-AWS authentication
+- [x] Deploy the reviewed AWS federation plan and verify zero federation drift
+- [x] Validate regional STS and scoped DynamoDB and S3 reads from the private Azure workload
+- [x] Provision the cursor-signing secret and verify private managed identity access
+- [ ] Apply reviewed production settings and validate App Service Key Vault reference resolution
 - [ ] Connect backend to DynamoDB
 - [ ] Implement private S3 upload
 - [ ] Implement image processing
