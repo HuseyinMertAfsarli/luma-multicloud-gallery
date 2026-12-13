@@ -2,6 +2,12 @@ name: Deploy frontend (manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      artifact:
+        description: "verification = generic hosting check page; luma = production frontend"
+        type: choice
+        options: [verification, luma]
+        default: verification
 
 permissions:
   contents: read
@@ -19,7 +25,24 @@ env:
   VITE_LUMA_S3_ORIGIN: https://luma-photos-d67ec4aa3fed.s3.eu-north-1.amazonaws.com
 
 jobs:
+  verify-hosting:
+    if: ${{ inputs.artifact == 'verification' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Deploy generic verification page
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: deploy-check
+          skip_app_build: true
+
   deploy:
+    if: ${{ inputs.artifact == 'luma' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

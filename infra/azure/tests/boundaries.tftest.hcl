@@ -115,3 +115,46 @@ run "production_wiring_uses_managed_identity_and_versionless_vault_reference" {
     error_message = "Production settings must use the attached identity and a versionless vault reference."
   }
 }
+
+override_resource {
+  target          = azapi_resource.frontend_replacement
+  override_during = plan
+  values          = { output = { properties = { defaultHostname = "replacement.example.invalid" } } }
+}
+
+run "replacement_frontend_is_free_and_staged" {
+  command = plan
+  variables {
+    replacement_frontend = { name_suffix = "wus2", location = "westus2" }
+  }
+  assert {
+    condition = (
+      azapi_resource.frontend_replacement[0].body.sku.name == "Free" &&
+      azapi_resource.frontend_replacement[0].location == "westus2" &&
+      azapi_resource.frontend_replacement[0].name == "swa-luma-student-sample-wus2" &&
+      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://generated.example.invalid"
+    )
+    error_message = "The replacement must be Free and must not change the active CORS origin."
+  }
+}
+
+run "replacement_cutover_switches_single_origin" {
+  command = plan
+  variables {
+    replacement_frontend = { name_suffix = "wus2", location = "westus2" }
+    active_frontend      = "replacement"
+  }
+  assert {
+    condition     = ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://replacement.example.invalid"
+    error_message = "Cutover must allow exactly the replacement origin."
+  }
+}
+
+run "cutover_requires_replacement" {
+  command = plan
+  variables {
+    replacement_frontend = null
+    active_frontend      = "replacement"
+  }
+  expect_failures = [var.active_frontend]
+}

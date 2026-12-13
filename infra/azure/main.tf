@@ -53,6 +53,32 @@ variable "location" {
   default = "eastus2"
 }
 
+variable "replacement_frontend" {
+  description = "Second Free Static Web App that replaces the hosting resource whose deployments were rejected. It is a code default so an omitted ignored tfvars file cannot plan its removal; set null only to remove it deliberately."
+  type = object({
+    name_suffix = string
+    location    = string
+  })
+  default = {
+    name_suffix = "wus2"
+    location    = "westus2"
+  }
+  validation {
+    condition     = var.replacement_frontend == null || (can(regex("^[a-z0-9]{1,8}$", var.replacement_frontend.name_suffix)) && contains(["centralus", "eastus2", "westus2", "westeurope", "eastasia"], var.replacement_frontend.location))
+    error_message = "Use a short lowercase suffix and a Static Web Apps region: centralus, eastus2, westus2, westeurope or eastasia."
+  }
+}
+
+variable "active_frontend" {
+  description = "Which Static Web App origin the Function App CORS and application settings allow. Switch to replacement only after it is verified."
+  type        = string
+  default     = "current"
+  validation {
+    condition     = contains(["current", "replacement"], var.active_frontend) && (var.active_frontend == "current" || var.replacement_frontend != null)
+    error_message = "active_frontend must be current, or replacement with replacement_frontend set."
+  }
+}
+
 variable "production_integration" {
   description = "Enable only after the workload trust, delegated API and Key Vault reference have been verified."
   type = object({
@@ -85,7 +111,8 @@ locals {
   storage_name     = "lumafunc${var.suffix}"
   package_name     = "function-packages"
   tags             = { Project = "luma", Environment = "student" }
-  frontend_url     = "https://${azapi_resource.frontend.output.properties.defaultHostname}"
+  frontend_host    = var.active_frontend == "replacement" ? azapi_resource.frontend_replacement[0].output.properties.defaultHostname : azapi_resource.frontend.output.properties.defaultHostname
+  frontend_url     = "https://${local.frontend_host}"
   cursor_secret    = "luma-cursor-signing"
   cursor_reference = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.functions.vault_uri}secrets/${local.cursor_secret}/)"
   production_settings = var.production_integration == null ? {} : {
@@ -117,6 +144,23 @@ resource "azapi_resource" "frontend" {
   name                   = "swa-${local.name}"
   parent_id              = azurerm_resource_group.luma.id
   location               = azurerm_resource_group.luma.location
+  response_export_values = ["properties.defaultHostname"]
+  tags                   = local.tags
+  body = {
+    sku = { name = "Free", tier = "Free" }
+    properties = {
+      allowConfigFileUpdates = true
+      publicNetworkAccess    = "Enabled"
+    }
+  }
+}
+
+resource "azapi_resource" "frontend_replacement" {
+  count                  = var.replacement_frontend == null ? 0 : 1
+  type                   = "Microsoft.Web/staticSites@2024-11-01"
+  name                   = "swa-${local.name}-${var.replacement_frontend.name_suffix}"
+  parent_id              = azurerm_resource_group.luma.id
+  location               = var.replacement_frontend.location
   response_export_values = ["properties.defaultHostname"]
   tags                   = local.tags
   body = {
@@ -274,6 +318,10 @@ output "api_origin" { value = "https://${azapi_resource.api.output.properties.de
 output "resource_group" { value = azurerm_resource_group.luma.name }
 output "function_name" { value = azapi_resource.api.name }
 output "static_site_name" { value = azapi_resource.frontend.name }
+output "replacement_static_site_name" { value = one(azapi_resource.frontend_replacement[*].name) }
+output "replacement_frontend_origin" {
+  value = var.replacement_frontend == null ? null : "https://${azapi_resource.frontend_replacement[0].output.properties.defaultHostname}"
+}
 output "vault_name" { value = azurerm_key_vault.functions.name }
 output "cursor_secret_reference" {
   value = local.cursor_reference
