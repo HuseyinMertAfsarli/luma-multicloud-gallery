@@ -6,69 +6,64 @@ The API expects an RS256 v2 access token with the tenant-specific `https://login
 
 The project operator authenticated to the correct tenant as an enabled Member with Global Administrator. This verifies directory eligibility and the reviewed consent prerequisites. Gallery sign-in requires the registrations, consent, and a published frontend. Instructors and demonstration users need an approved account in the project tenant. A tenant administrator can separately approve a B2B guest invitation when the user has no tenant account. Verify invitation redemption and tenant sign-in policy before assigning or testing access. The proposed consent applies to `Gallery.Access` for eligible users in this tenant.
 
-## Reviewed plan and approval gate
+## Deployed directory and storage configuration
 
-Use the saved `infra/proposals/entra/phase07a-entra-user-pkce.tfplan` with SHA-256 `62c28cbd057368af51af44db8f026dd0f1c1e1a8746491cee418dee8238b3624` only after a separate hash-specific approval. One Terraform apply orders the following six additions, with zero updates and zero destroys. The state key is `entra-user/terraform.tfstate` in the existing encrypted, versioned S3 backend with native locking.
+The reviewed six-addition Entra plan ran once in Phase 07B. Microsoft Graph confirmed the two applications, two service principals, API identifier URI, and a tenant-wide grant for exactly `Gallery.Access`. The production SPA client ID is `accea436-a542-497d-8f7f-1eca1f930e98`. The API client ID is `3673ea1b-6056-4a33-91b5-8b43e2c75375`. The production build already contains these public IDs and the tenant-specific authority. The isolated Entra state is in `entra-user/terraform.tfstate`. Keep the local identifier URI lifecycle fix with the Entra root so the parent application does not plan to remove the URI managed by the separate resource.
 
-| Resource | Intended name and purpose |
-| --- | --- |
-| `azuread_application.api` | Luma Gallery API, single-tenant v2, exposes one delegated admin-consent scope, `Gallery.Access` |
-| `azuread_application_identifier_uri.api` | `api://<gallery-api-client-id>` |
-| `azuread_application.frontend` | Luma Gallery SPA, single-tenant, exact redirect bridge, requests only the Gallery API scope |
-| `azuread_service_principal.api` | Enterprise application for Luma Gallery API |
-| `azuread_service_principal.frontend` | Enterprise application for Luma Gallery SPA |
-| `azuread_service_principal_delegated_permission_grant.gallery` | Tenant-wide admin consent for just `Gallery.Access`, from the SPA principal to the Gallery API principal |
+The approved S3 CORS update is also live. The production HTTPS origin is the sole allowed origin. For future read-only AWS drift checks, use `build/phase07b/aws-cors.tfvars.json` after the baseline local inputs, or supply the equivalent production origin as an explicit variable. Both applied artifacts are historical records. [Verified deployment and artifact hashes](evidence/azure/phase07b.md)
 
-The plan creates no passwords, client secrets, or Microsoft Graph grants. The AzureAD Terraform provider documents Global Administrator for delegated grants made through a user login. The provider uses the existing approved CLI session. [Provider consent requirements](https://github.com/hashicorp/terraform-provider-azuread/blob/v3.10.0/docs/resources/service_principal_delegated_permission_grant.md)
+## Production rollout after separate approval
 
-```powershell
-# Run only after approving the exact six-addition plan and rechecking tenant and state.
-$env:AWS_PROFILE = 'default'
-$entraPlan = 'phase07a-entra-user-pkce.tfplan'
-$expected = '62c28cbd057368af51af44db8f026dd0f1c1e1a8746491cee418dee8238b3624'
-if ((Get-FileHash "infra/proposals/entra/$entraPlan").Hash -ne $expected) { throw 'Review the exact Entra plan' }
-terraform '-chdir=infra/proposals/entra' apply -input=false $entraPlan
-if ($LASTEXITCODE) { throw 'Reconcile the directory and state before continuing' }
-$apiId = terraform '-chdir=infra/proposals/entra' output -raw api_client_id
-if ($LASTEXITCODE -or !$apiId) { throw 'Missing user API registration' }
-$spaId = terraform '-chdir=infra/proposals/entra' output -raw frontend_client_id
-if ($LASTEXITCODE -or !$spaId) { throw 'Missing SPA registration' }
-$scopeUri = terraform '-chdir=infra/proposals/entra' output -raw api_scope
-if ($LASTEXITCODE -or $scopeUri -cne "api://$apiId/Gallery.Access") { throw 'Unexpected scope URI' }
-```
-
-Verify the exact registration and principal pairs, single delegated grant, public-client redirect, and empty credential lists in the directory before planning Functions settings.
-
-## Configure and publish after separate approvals
-
-1. Use the genuine API app ID in the prepared local Azure input. All other values come from verified workload claims and the existing AWS resources. The missing API ID in the pending file prevents enabling the production configuration.
+1. Recheck the approved settings plan, live account, and state from the repository root. Apply only this exact artifact after the owner approves its hash.
 
    ```powershell
-   $draft = Get-Content build/phase07a/azure-production.pending.tfvars.json -Raw | ConvertFrom-Json
-   $draft.production_integration.entra_api_client_id = $apiId
-   $inputs = Join-Path (Resolve-Path build/phase07a).Path 'azure-production.tfvars.json'
-   [IO.File]::WriteAllText($inputs, ($draft | ConvertTo-Json -Depth 6))
-   terraform '-chdir=infra/azure' plan -input=false "-var-file=$inputs" '-out=production-settings.tfplan'
-   terraform '-chdir=infra/azure' show -no-color production-settings.tfplan
-   Get-FileHash infra/azure/production-settings.tfplan -Algorithm SHA256
+   $env:AWS_PROFILE = 'default'
+   $plan = 'phase07b-production-settings.tfplan'
+   $expected = '5a5cf5d2219eaebfb710b2dce6a6aa90c757f084fb4f92a5fe9f45342f2dd190'
+   if ((Get-FileHash "infra/azure/$plan" -Algorithm SHA256).Hash -ne $expected) { throw 'Azure plan hash changed' }
+   terraform '-chdir=infra/azure' apply -input=false $plan
+   if ($LASTEXITCODE) { throw 'Azure settings apply failed. Reconcile state before continuing.' }
    ```
 
-2. Review the Functions settings delta before approving its apply. Verify the existing identity on `keyVaultReferenceIdentity`, regional AWS workload values, exact HTTPS frontend CORS, and the versionless `@Microsoft.KeyVault(SecretUri=https://kv-luma-student-e2luma.vault.azure.net/secrets/luma-cursor-signing/)` reference. Use App Service reference status to confirm resolution without retrieving the value. The approved settings command is `terraform '-chdir=infra/azure' apply -input=false production-settings.tfplan` after separately verifying the new plan hash.
-3. After separate approval, use the reviewed Linux backend package and supported Entra One Deploy. The local Phase 06A package is `build/luma-api-phase06a.zip`. Confirm its reviewed hash and run `az functionapp deployment source config-zip --subscription Luma-MultiCloud --resource-group rg-luma-student-e2luma --name func-luma-student-e2luma --src build/luma-api-phase06a.zip --build-remote false`. Keep the Phase 05B.3 package and settings review available for rollback. [Function App rollout and verification](../infra/azure/DEPLOYMENT.md)
-4. Before publishing the browser build, review the CORS-only plan and confirm that SHA-256 `ee49b49ce607e5c575b03651bd0c7cc29fdf606d1862697a6b57810be31fd416` still matches. After separate approval, run `terraform '-chdir=infra/aws' apply -input=false phase06b3-next-production-cors.tfplan`. Validate that the exact Static Web Apps origin can preflight the required S3 methods and an unrelated origin is rejected.
-5. Build and review the production frontend with genuine public values. After approval use the existing approved Static Web Apps deployment session to publish the bundle, including the redirect page. No deployment token belongs in source, build variables, or terminal output. [Static Web Apps CLI deployment](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy)
+2. Confirm the versionless cursor reference resolves through the existing managed identity. Query its status only. If resolution is still pending, wait for App Service to resolve the reference before deploying. [App Service Key Vault reference status](https://learn.microsoft.com/en-us/rest/api/appservice/web-apps/get-app-setting-key-vault-reference?view=rest-appservice-2024-11-01)
 
    ```powershell
-   $identity = Get-Content build/phase06b1-workload-identifiers.json -Raw | ConvertFrom-Json
-   $env:VITE_LUMA_MODE = 'production'
-   $env:VITE_LUMA_API_ORIGIN = 'https://func-luma-student-e2luma.azurewebsites.net'
-   $env:VITE_LUMA_ENTRA_TENANT_ID = $identity.entra_tenant_id
-   $env:VITE_LUMA_ENTRA_CLIENT_ID = $spaId
-   $env:VITE_LUMA_API_SCOPE = $scopeUri
-   $env:VITE_LUMA_S3_ORIGIN = "https://$($draft.production_integration.aws_bucket).s3.eu-north-1.amazonaws.com"
-   npm.cmd --prefix frontend ci
-   npm.cmd --prefix frontend run build
-   swa deploy ./frontend/dist --app-name swa-luma-student-e2luma --resource-group rg-luma-student-e2luma --env production
+   $site = az functionapp show --subscription Luma-MultiCloud --resource-group rg-luma-student-e2luma --name func-luma-student-e2luma --query id -o tsv
+   if ($LASTEXITCODE -or !$site) { throw 'Could not resolve the target Function App' }
+   $status = az rest --url "https://management.azure.com$site/config/configreferences/appsettings/LUMA_CURSOR_SECRET?api-version=2024-11-01" --query properties.status -o tsv
+   if ($LASTEXITCODE -or $status -cne 'Resolved') { throw 'Cursor reference is not resolved' }
+   ```
+
+3. After approval to publish backend code, deploy the reviewed Linux ZIP using the existing Azure CLI session and Flex Consumption One Deploy. Verify readiness before publishing the frontend. [Azure Functions deployment technologies](https://learn.microsoft.com/en-us/azure/azure-functions/functions-deployment-technologies)
+
+   ```powershell
+   $backend = 'build/phase07b/luma-api-phase07b.zip'
+   $expected = 'f086bd5311fb533e8b875c54f89b97e6314664907f2392c95c80f89da995510b'
+   if ((Get-FileHash $backend -Algorithm SHA256).Hash -ne $expected) { throw 'Backend package hash changed' }
+   az functionapp deployment source config-zip --subscription Luma-MultiCloud --resource-group rg-luma-student-e2luma --name func-luma-student-e2luma --src $backend --build-remote false
+   if ($LASTEXITCODE) { throw 'One Deploy failed' }
+   $health = Invoke-RestMethod https://func-luma-student-e2luma.azurewebsites.net/v1/health
+   if (!$health.ready) { throw 'Wait for the backend to become ready before publishing' }
+   ```
+
+4. After approval to publish the frontend **and** to use the existing Static Web Apps deployment token for this single upload, run the supported SWA CLI against the verified archive's contents. The example captures the token directly into the current process environment, passes it only to the upload, and clears it in a finally block. Keep shell tracing and verbose output disabled for this step. Token retrieval and frontend publication were outside Phase 07B. [SWA CLI deployment](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy)
+
+   ```powershell
+   $frontend = 'build/phase07b/luma-frontend-phase07b.zip'
+   $expected = 'ae8a4b2891e81d960b0ed5dd104fae49227a190553a90f6a5a50dba213818399'
+   if ((Get-FileHash $frontend -Algorithm SHA256).Hash -ne $expected) { throw 'Frontend package hash changed' }
+   $publish = Join-Path (Resolve-Path build/phase07b).Path ('swa-' + [guid]::NewGuid().ToString('N'))
+   Expand-Archive -LiteralPath $frontend -DestinationPath $publish
+   npm.cmd exec --yes --package=@azure/static-web-apps-cli@2.1.0 -- swa --version
+   if ($LASTEXITCODE) { throw 'Static Web Apps CLI is unavailable' }
+   try {
+     $env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --subscription Luma-MultiCloud --resource-group rg-luma-student-e2luma --name swa-luma-student-e2luma --query properties.apiKey -o tsv --only-show-errors
+     if ($LASTEXITCODE -or !$env:SWA_CLI_DEPLOYMENT_TOKEN) { throw 'Authorized deployment token is unavailable' }
+     npm.cmd exec --offline --yes --package=@azure/static-web-apps-cli@2.1.0 -- swa deploy $publish --env production
+     if ($LASTEXITCODE) { throw 'Static Web Apps publication failed' }
+   } finally {
+     Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
+   }
    ```
 
 ## Bounded acceptance

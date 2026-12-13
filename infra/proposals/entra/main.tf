@@ -40,6 +40,11 @@ resource "azuread_application" "api" {
   display_name     = "Luma Gallery API"
   sign_in_audience = "AzureADMyOrg"
 
+  lifecycle {
+    # The separate identifier URI resource manages this value after creation.
+    ignore_changes = [identifier_uris]
+  }
+
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {

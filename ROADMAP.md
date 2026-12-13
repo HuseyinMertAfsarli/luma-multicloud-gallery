@@ -147,10 +147,15 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 - [x] Prepare and review the single-tenant Entra registration, service principal, and Gallery.Access consent plan
 - [x] Wire tenant-pinned MSAL and production API adapters locally
 - [x] Verify backend JWT validation and workload-token rejection locally
-- [ ] Deploy and verify the user registrations and delegated consent
+- [x] Deploy and verify the user registrations and delegated consent
+- [x] Restrict private S3 upload CORS to the production Static Web Apps origin
+- [x] Prepare and review the Azure production settings plan and production packages
+- [ ] Apply the production settings and verify the Key Vault reference
+- [ ] Deploy the production backend and publish the production frontend
 - [ ] Verify live user sign-in, unauthorized access, and ownership isolation
+- [ ] Verify production upload, processing, gallery, profile, and like workflows
 
-See the [Phase 07A evidence](docs/evidence/azure/phase07a.md) and [approved rollout prerequisites](docs/entra-user-deployment.md).
+See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B evidence](docs/evidence/azure/phase07b.md), and [production rollout approval gates](docs/entra-user-deployment.md).
 
 ## Phase 08 - Analytics
 

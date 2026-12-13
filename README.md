@@ -20,11 +20,11 @@ A photo-sharing project with a verified browser-local demo, a locally tested Azu
 
 ## Project Status
 
-The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads used the locally corrected signing adapter and automatically reached `READY` through private S3 and Lambda. The browser demo remains local. Production release still requires Azure-to-AWS federation, real Entra sign-in, frontend publication and API integration, GA4, and GitHub Actions OIDC. See the [API contract](docs/frontend-api-contract.md), [AWS evidence](docs/evidence/aws/README.md), [AWS cost model](docs/aws-phase04a.md), and [roadmap](ROADMAP.md).
+The AWS state and application stacks are deployed in Stockholm. Synthetic JPEG, PNG, and WebP uploads automatically reached `READY` through private S3 and Lambda. The production Static Web Apps origin is now the sole S3 CORS origin. The browser demo remains available locally. [API contract](docs/frontend-api-contract.md) · [AWS evidence](docs/evidence/aws/README.md) · [Roadmap](ROADMAP.md)
 
 Phase 05B.3 deployed Azure hosting in East US 2 and published the backend package with Microsoft Entra authentication. The Functions API returns HTTP 200 with `ready:false` for health and HTTP 503 for data requests while production dependencies are absent. The Free Static Web App responds over HTTPS and awaits a separately authorized frontend deployment. See the [Azure deployment evidence](docs/evidence/azure/phase05b3.md) and [Azure infrastructure and runbooks](infra/azure/README.md).
 
-Phase 06A resolved the case-only Terraform comparison in a live no-change plan and prepared the managed-identity credential bridge, workload audience and Key Vault configuration locally. The live Functions deployment is unchanged. [Phase 06A evidence](docs/evidence/azure/phase06a.md) · [Federation approval sequence](docs/azure-aws-federation.md)
+Phase 06B.3 verified live Azure managed identity federation to AWS and access to the Key Vault cursor secret. Phase 07B deployed the two single-tenant Entra user applications, their service principals, the API identifier URI, and delegated `Gallery.Access` consent. The production settings plan and application packages await rollout approval. Real user sign-in and the browser-to-cloud photo flow remain pending. [Federation evidence](docs/evidence/azure/phase06b3.md) · [Phase 07B evidence](docs/evidence/azure/phase07b.md) · [Production rollout](docs/entra-user-deployment.md)
 
 ## Local frontend
 
