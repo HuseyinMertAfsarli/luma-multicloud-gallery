@@ -62,3 +62,18 @@ The production origin is `https://drps8bpm1kvvf.cloudfront.net`. It is a committ
 ## Removing the failed Static Web Apps (separate approval)
 
 After acceptance: remove `azapi_resource.frontend` and `azapi_resource.frontend_replacement` (and the `replacement_frontend` variable and the `frontend_origin` fallback) in a reviewed plan expected to show exactly two destroys. Then delete the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret, keeping historical evidence files unchanged. The resource group and backend stay.
+
+## Obsolete sample photographs (cleanup proposal, not executed)
+
+The production build no longer contains `photos/` (a `vite.config.ts` plugin removes `dist/photos`, and a Playwright test asserts it). The eight sample JPEGs published earlier remain in the frontend bucket and are not referenced by any production bundle. The exact allowlist, 1,911,975 bytes in total, is:
+
+`photos/braies.jpg`, `photos/espresso.jpg`, `photos/fox.jpg`, `photos/kyoto.jpg`, `photos/namib.jpg`, `photos/portrait.jpg`, `photos/skogafoss.jpg`, `photos/tomar.jpg`
+
+The frontend bucket is not versioned, so deletion is physical. Proposed commands (approval required; they touch only these keys of `luma-frontend-d67ec4aa3fed`, never the photo bucket):
+
+```
+for f in braies espresso fox kyoto namib portrait skogafoss tomar; do aws s3api head-object --bucket luma-frontend-d67ec4aa3fed --key photos/$f.jpg --query ContentLength --output text; done
+for f in braies espresso fox kyoto namib portrait skogafoss tomar; do aws s3api delete-object --bucket luma-frontend-d67ec4aa3fed --key photos/$f.jpg; done
+```
+
+This is separate from `scripts/prune-frontend-assets.sh`, which handles only stale `assets/` files.

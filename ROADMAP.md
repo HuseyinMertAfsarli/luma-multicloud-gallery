@@ -152,10 +152,11 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 - [x] Prepare and review the Azure production settings plan and production packages
 - [x] Apply the production settings and verify the Key Vault reference
 - [x] Deploy the production backend and verify API readiness and anonymous rejection
-- [ ] Apply and verify the Function App platform CORS correction
-- [ ] Publish the production frontend to the existing Static Web App
-- [ ] Verify live user sign-in, unauthorized access, and ownership isolation
-- [ ] Verify production upload, processing, gallery, profile, and like workflows
+- [x] Apply and verify the Function App platform CORS correction (CloudFront origin)
+- [x] Publish the production frontend (to private S3 and CloudFront; Static Web Apps rejected every deployment token)
+- [x] Verify live user sign-in and unauthorized access
+- [ ] Verify ownership isolation with a second account (not yet exercised)
+- [x] Verify production upload, processing, gallery, profile, like and delete workflows (one synthetic photo)
 
 See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B evidence](docs/evidence/azure/phase07b.md), [Phase 07C evidence](docs/evidence/azure/phase07c.md), and [production rollout approval gates](docs/entra-user-deployment.md).
 
@@ -203,6 +204,6 @@ See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B eviden
 - [ ] Destroy unused cloud resources
 - [ ] Verify cleanup
 
-## Phase 07C hosting recovery
+## Phase 07C hosting recovery and acceptance
 
-Azure Static Web Apps rejected every deployment token on two resources, so the frontend is hosted on private S3 and CloudFront (see [frontend hosting](docs/frontend-hosting.md)). The production origin is applied across Azure CORS, the Entra redirect URI and the photo bucket CORS, and Luma is published and reachable. Pending: approval of the final MSAL header plan, the owner Microsoft sign-in, one photo workflow, and a reviewed removal of the two failed Static Web Apps.
+Azure Static Web Apps rejected every deployment token on two resources, so the frontend is hosted on private S3 and CloudFront (see [frontend hosting](docs/frontend-hosting.md)). The production origin is applied across Azure CORS, the Entra redirect URI and the photo bucket CORS. The owner completed real Microsoft sign-in, one synthetic upload, automatic Lambda processing, READY state, gallery and profile display, like and unlike, signed media access and deletion; see the [acceptance evidence](docs/evidence/azure/phase07c-acceptance.md). Pending separate approvals: removal of the two failed Static Web Apps (`phase07c-remove-failed-swa.tfplan`, exactly two destroys) and deletion of the eight obsolete sample objects. Next: Phase 08 (GA4, adding only the minimum CSP sources) and Phase 09 (CI/CD with Azure and AWS OIDC).

@@ -40,6 +40,13 @@ locals {
 resource "azuread_application" "aws_exchange" {
   display_name     = "Luma AWS Workload Exchange"
   sign_in_audience = "AzureADMyOrg"
+
+  lifecycle {
+    # The separate identifier URI resource manages this value after creation. Without this, the inline
+    # empty list would plan to remove the live AWS workload audience.
+    ignore_changes = [identifier_uris]
+  }
+
   api {
     requested_access_token_version = 1
   }

@@ -41,7 +41,7 @@ Open `http://localhost:5173` and select **Open local demo**. See the [frontend g
 
 ## Local backend
 
-The Azure Functions v2 API includes Entra JWT validation and photo, like, and upload workflows. The locally prepared production composition requires explicit durable AWS settings, an Entra API registration, a resolved cursor key, and a managed identity workload exchange. The default host keeps data routes closed. Frontend hosting moved from Azure Static Web Apps, which rejected every deployment token, to private S3 behind CloudFront (see [frontend hosting](docs/frontend-hosting.md)); the Luma production build is published there and the CloudFront origin is applied to CORS and the Entra redirect URI; real sign-in is still to be verified. See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md).
+The Azure Functions v2 API includes Entra JWT validation and photo, like, and upload workflows. The locally prepared production composition requires explicit durable AWS settings, an Entra API registration, a resolved cursor key, and a managed identity workload exchange. The default host keeps data routes closed. Frontend hosting moved from Azure Static Web Apps, which rejected every deployment token, to private S3 behind CloudFront (see [frontend hosting](docs/frontend-hosting.md)); Luma is published there and accepted end to end with real Microsoft sign-in and a full photo workflow ([evidence](docs/evidence/azure/phase07c-acceptance.md)). See the [backend setup and tests](backend/README.md), [OpenAPI contract](docs/openapi.json), and [storage and lifecycle design](docs/backend-architecture.md).
 
 ## AWS deployment
 
