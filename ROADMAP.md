@@ -166,9 +166,9 @@ See [analytics](docs/analytics.md).
 
 - [x] Create GA4 property and production web data stream (`G-5FKJ9JLSWV`)
 - [x] Implement consent-gated, allowlisted, sanitized GA4 adapter with five custom events
-- [x] Add analytics tests (privacy, consent, duplicates, failure isolation; 48 of 48 frontend tests pass)
-- [ ] Apply the reviewed CSP plan (`infra/frontend/phase08-ga4-csp.tfplan`) and publish the build
-- [ ] Verify custom events in GA4 Realtime or DebugView
+- [x] Isolate Google's tag in a fixed-URL frame after live tests showed its automatic page_view leaks the real URL and title; add analytics tests (53 of 53 frontend tests pass)
+- [x] Apply the reviewed CSP plan (`infra/frontend/phase08-ga4-csp.tfplan`) and publish the build
+- [ ] Verify the five custom events from real actions in GA4 Realtime or DebugView (owner)
 - [ ] Configure GA4 admin settings (Enhanced measurement off, Google signals off, retention)
 
 ## Phase 09 - CI/CD

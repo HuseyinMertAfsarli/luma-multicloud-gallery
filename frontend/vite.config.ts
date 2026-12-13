@@ -13,5 +13,5 @@ export default defineConfig({
     apply: 'build',
     closeBundle() { rmSync(resolve('dist', 'photos'), { recursive: true, force: true }) },
   }],
-  build: { rollupOptions: { input: { main: 'index.html', redirect: 'redirect.html' } } },
+  build: { rollupOptions: { input: { main: 'index.html', redirect: 'redirect.html', analytics: 'analytics.html' } } },
 })

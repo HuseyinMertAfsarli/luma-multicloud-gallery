@@ -84,7 +84,7 @@ jobs:
       - name: Verify build output
         run: |
           set -eu
-          for f in index.html redirect.html; do test -s "dist/$f"; done
+          for f in index.html redirect.html analytics.html; do test -s "dist/$f"; done
           test ! -e dist/staticwebapp.config.json && test ! -e dist/photos
           ls dist/assets/*.js dist/assets/*.css >/dev/null
           grep -rq "$VITE_LUMA_ENTRA_CLIENT_ID" dist/assets

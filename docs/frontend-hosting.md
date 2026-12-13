@@ -13,7 +13,7 @@ Terraform root: `infra/frontend` (remote state key `frontend/terraform.tfstate`,
 - Caching: `/assets/*` (content-hashed) uses `Managed-CachingOptimized` and `immutable` headers. Everything else uses `Managed-CachingDisabled`, so a deployment is visible immediately and no invalidation is needed.
 - Security headers via a response headers policy: CSP with exact origins (self, the Azure API, the S3 photo origin and `login.microsoftonline.com`, no wildcards, no `unsafe-eval`), HSTS, `nosniff`, referrer policy.
 - MSAL compatibility: the source uses `loginPopup`/`logoutPopup` with the `redirect-bridge` page and `acquireTokenSilent`, which MSAL 5 can fall back to a hidden iframe on `login.microsoftonline.com` that returns to `/redirect.html`. The applied policy used `frame-ancestors 'none'`, `X-Frame-Options: DENY` and no `frame-src`, which would block that renewal path. The reviewed correction (`phase07c-frontend-msal-headers.tfplan`) sets `frame-src https://login.microsoftonline.com`, `frame-ancestors 'self'` and `SAMEORIGIN`. No COOP header is set, because popups need `window.opener` semantics.
-- GA4: see [analytics](analytics.md). The reviewed CSP additions are in `infra/frontend/phase08-ga4-csp.tfplan` and are not applied until approved.
+- GA4: see [analytics](analytics.md). The CSP additions were applied from `infra/frontend/phase08-ga4-csp.tfplan`; the tag runs only in the isolated `/analytics.html` frame.
 - Not used: Lambda@Edge, WAF, custom domain, Route 53, flat-rate plan.
 
 ## Eligibility and cost (checked 2026-12-13)

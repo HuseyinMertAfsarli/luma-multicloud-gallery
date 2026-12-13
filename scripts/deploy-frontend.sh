@@ -24,6 +24,7 @@ account="$(aws sts get-caller-identity --query Account --output text)"
 [ -s "$src/index.html" ] || fail "missing index.html"
 if [ "$require_redirect" = 1 ]; then
   [ -s "$src/redirect.html" ] || fail "production mode requires redirect.html"
+  [ -s "$src/analytics.html" ] || fail "production mode requires analytics.html"
   ls "$src"/assets/*.js >/dev/null 2>&1 || fail "production mode requires JavaScript bundles"
   ls "$src"/assets/*.css >/dev/null 2>&1 || fail "production mode requires a stylesheet"
 fi

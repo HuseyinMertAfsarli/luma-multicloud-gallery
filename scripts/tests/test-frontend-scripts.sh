@@ -30,6 +30,7 @@ reset() { rm -rf "$STATE"; mkdir -p "$STATE"; unset STUB_FAIL_KEY STUB_ACCOUNT; 
 prod="$t/prod"; mkdir -p "$prod/assets" "$prod/photos"
 echo '<script type="module" src="/assets/main-1.js"></script><link rel="stylesheet" href="/assets/main-1.css">' > "$prod/index.html"
 echo '<script type="module" src="/assets/redirect-1.js"></script>' > "$prod/redirect.html"
+echo '<script type="module" src="/assets/analytics-1.js"></script>' > "$prod/analytics.html"; echo js > "$prod/assets/analytics-1.js"
 echo js > "$prod/assets/main-1.js"; echo js > "$prod/assets/redirect-1.js"; echo css > "$prod/assets/main-1.css"
 echo jpg > "$prod/photos/a.jpg";
 
@@ -48,6 +49,8 @@ reset; STUB_FAIL_KEY=assets/main-1.css "$root/scripts/deploy-frontend.sh" "$prod
 
 bad="$t/bad"; cp -r "$prod" "$bad"; rm "$bad/redirect.html"
 reset; "$root/scripts/deploy-frontend.sh" "$bad" >/dev/null 2>&1; [ $? -ne 0 ] && ! [ -e "$STATE/order" ]; ok "production mode requires redirect.html" $?
+noan="$t/noan"; cp -r "$prod" "$noan"; rm "$noan/analytics.html"
+reset; "$root/scripts/deploy-frontend.sh" "$noan" >/dev/null 2>&1; [ $? -ne 0 ] && ! [ -e "$STATE/order" ]; ok "production mode requires analytics.html" $?
 miss="$t/miss"; cp -r "$prod" "$miss"; rm "$miss/assets/main-1.css"
 reset; "$root/scripts/deploy-frontend.sh" "$miss" >/dev/null 2>&1; [ $? -ne 0 ] && ! [ -e "$STATE/order" ]; ok "missing referenced asset rejected" $?
 unk="$t/unk"; cp -r "$prod" "$unk"; echo x > "$unk/assets/data.bin"

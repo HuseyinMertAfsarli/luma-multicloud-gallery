@@ -9,3 +9,7 @@
 - Ownership isolation with a second account.
 - Silent token renewal and logout. The owner confirmed sign-in and Profile only.
 - Expired signed-URL rejection. Only tampered signatures and path swaps were tested; the 120-second expiry is configured but its rejection was not exercised.
+
+## Phase 08 GA4 deployment (2026-12-13)
+
+The approved plan `phase08-ga4-csp.tfplan` (SHA-256 `59819890…7e7`) applied once: 0 added, 1 changed, 0 destroyed, response headers policy only. The live CSP now includes the three Google hosts above and still includes `frame-src 'self' https://login.microsoftonline.com`, `frame-ancestors 'self'` and the Microsoft `connect-src`. Review of the implementation found and fixed: re-accepting after withdrawal now clears the disable flag; two instances (StrictMode) cannot load the tag twice; tests use the isolated ID `G-TESTAB1234` with all Google requests intercepted; and the consent text no longer calls collection anonymous. Live testing then showed that Google's automatic `page_view` ignores configured page parameters and sends the real URL and title, so the tag was moved into the isolated frame. See [analytics](../../analytics.md). Real events from the owner's actions are not yet confirmed in GA4.

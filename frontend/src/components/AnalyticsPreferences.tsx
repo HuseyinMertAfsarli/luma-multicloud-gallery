@@ -19,8 +19,9 @@ export function AnalyticsPreferences({ consent }: { consent?: AnalyticsConsent }
       {visible && (
         <section className="analytics-banner" role="region" aria-label="Analytics preferences">
           <p>
-            Luma can count anonymous usage events (uploads, likes, views and category filters) with Google Analytics.
-            We never send your name, account, photo identifiers or photo links, and analytics stay off unless you accept.
+            Luma can measure how it is used (uploads, likes, photo views and category filters) with Google Analytics.
+            Google receives these events along with your IP address and browser details, as any website you load does, and may set cookies.
+            We do not send your name, account, photo identifiers or photo links. Analytics stay off unless you accept, and you can change your choice at any time.
           </p>
           <div className="analytics-actions">
             <button type="button" className="button button-primary" onClick={() => choose('granted')}>Accept analytics</button>

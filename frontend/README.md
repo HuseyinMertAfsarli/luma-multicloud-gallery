@@ -88,4 +88,4 @@ The bundled JPEG copies were resized or optimized for Luma. The original file pa
 
 ## Analytics
 
-Production builds read the public `VITE_LUMA_GA_MEASUREMENT_ID`. Analytics are off in the demo, off without the ID, and off until the visitor accepts. See [analytics](../docs/analytics.md).
+Production builds read the public `VITE_LUMA_GA_MEASUREMENT_ID`. Analytics are off in the demo, off without the ID, and off until the visitor accepts; Google's tag runs only in an isolated `/analytics.html` frame. See [analytics](../docs/analytics.md).

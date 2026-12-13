@@ -1,60 +1,67 @@
-import { categories } from '../types/gallery'
 import type { AnalyticsConsent, AnalyticsEvent, AnalyticsService, ConsentChoice, ConsentState } from './events'
+import { FRAME_ID, FRAME_PATH, MEASUREMENT_ID_PATTERN, parseFrameMessage } from './protocol'
+import type { FrameMessage } from './protocol'
 
-export const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{6,12}$/
+export { MEASUREMENT_ID_PATTERN }
 export const CONSENT_STORAGE_KEY = 'luma.analytics.consent'
 const DUPLICATE_WINDOW_MS = 750
-const EVENT_NAMES = new Set(['photo_upload_completed', 'photo_like', 'photo_unlike', 'photo_view', 'category_filter'])
-const PAGES: Record<string, string> = {
-  '/': 'Home', '/explore': 'Explore', '/upload': 'Upload', '/profile': 'Profile', '/liked': 'Liked', '/photos/:id': 'Photo',
-}
 
 export interface AnalyticsEnvironment {
   storage?: Pick<Storage, 'getItem' | 'setItem'>
-  location: { origin: string; pathname: string }
   signals: { doNotTrack?: string | null; globalPrivacyControl?: boolean }
-  /** The window-like object that holds dataLayer and the ga-disable flag. */
-  target: Record<string, unknown>
-  loadScript(src: string): void
+  /** Creates the isolated analytics frame once. Must be idempotent. */
+  mountFrame(): void
+  /** Sends a message to the analytics frame, queued until the frame reports ready. */
+  post(message: FrameMessage): void
   now(): number
-}
-
-/** Route template only: no query string, hash, photo identifier or authentication callback data. */
-export function sanitizedPage(pathname: string): { path: string; title: string } {
-  const trimmed = pathname.replace(/\/+$/, '') || '/'
-  const path = /^\/photos\/[^/]+$/.test(trimmed) ? '/photos/:id' : trimmed
-  return path in PAGES ? { path, title: PAGES[path] } : { path: '/other', title: 'Other' }
 }
 
 export function browserEnvironment(): AnalyticsEnvironment {
   let storage: Storage | undefined
   try { storage = window.localStorage } catch { storage = undefined }
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean }
+  let ready = false
+  const queue: FrameMessage[] = []
+  const frame = () => document.getElementById(FRAME_ID) as HTMLIFrameElement | null
+  const flush = () => {
+    const target = frame()?.contentWindow
+    while (ready && target && queue.length) target.postMessage(queue.shift(), window.location.origin)
+  }
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin || event.source !== frame()?.contentWindow) return
+    if (parseFrameMessage(event.data)?.type === 'ready') { ready = true; flush() }
+  })
   return {
     storage,
-    location: window.location,
     signals: { doNotTrack: nav.doNotTrack, globalPrivacyControl: nav.globalPrivacyControl },
-    target: window as unknown as Record<string, unknown>,
-    loadScript(src) {
-      const script = document.createElement('script')
-      script.async = true
-      script.src = src
-      script.onerror = () => { /* A blocked script must never affect the application. */ }
-      document.head.appendChild(script)
+    mountFrame() {
+      if (frame()) return
+      const element = document.createElement('iframe')
+      element.id = FRAME_ID
+      element.src = FRAME_PATH
+      element.title = 'Analytics'
+      element.hidden = true
+      element.tabIndex = -1
+      element.setAttribute('aria-hidden', 'true')
+      // The frame must not learn the application's URL (which can contain a photo identifier) from document.referrer.
+      element.referrerPolicy = 'no-referrer'
+      document.body.appendChild(element)
     },
+    post(message) { queue.push(message); flush() },
     now: () => Date.now(),
   }
 }
 
 /**
- * Consent-gated, allowlisted GA4 adapter. Nothing is loaded or sent before the visitor accepts, a missing or
- * invalid measurement ID disables everything, and every failure is swallowed.
+ * Consent-gated, allowlisted GA4 adapter. Google's tag runs only inside a fixed-URL frame, nothing is loaded or sent
+ * before the visitor accepts, a missing or invalid measurement ID disables everything, and every failure is swallowed.
+ * This is pseudonymous usage measurement, not anonymous: Google receives the visitor's IP address and browser details.
  */
 export function createGa4Analytics(measurementId: string | undefined, env: AnalyticsEnvironment = browserEnvironment()): AnalyticsService & { consent: AnalyticsConsent } {
   const available = typeof measurementId === 'string' && MEASUREMENT_ID_PATTERN.test(measurementId)
   const browserOptOut = env.signals.doNotTrack === '1' || env.signals.globalPrivacyControl === true
   const listeners = new Set<() => void>()
-  let started = false
+  let active = false
   let lastKey = ''
   let lastAt = -Infinity
 
@@ -67,33 +74,17 @@ export function createGa4Analytics(measurementId: string | undefined, env: Analy
   let choice: ConsentChoice | 'unset' = browserOptOut ? 'denied' : stored() ?? 'unset'
   let state: ConsentState = { available, choice, browserOptOut }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  function gtag(..._args: unknown[]) {
-    const layer = (env.target.dataLayer ??= []) as unknown[]
-    // gtag.js requires the arguments object itself, not an array of the values.
-    // eslint-disable-next-line prefer-rest-params
-    layer.push(arguments)
-  }
-
   function start() {
-    if (started || !available || browserOptOut) return
-    started = true
-    env.target[`ga-disable-${measurementId}`] = false
-    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })
-    gtag('js', new Date(env.now()))
-    gtag('consent', 'update', { analytics_storage: 'granted' })
-    gtag('config', measurementId, {
-      send_page_view: false,
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false,
-    })
-    env.loadScript(`https://www.googletagmanager.com/gtag/js?id=${measurementId}`)
+    if (!available || browserOptOut) return
+    env.mountFrame()
+    env.post({ luma: 'ga4', type: 'start' })
+    env.post({ luma: 'ga4', type: 'consent', granted: true })
+    active = true
   }
 
   function stop() {
-    if (!available) return
-    env.target[`ga-disable-${measurementId}`] = true
-    if (started) gtag('consent', 'update', { analytics_storage: 'denied' })
+    if (!available || !active) return
+    env.post({ luma: 'ga4', type: 'consent', granted: false })
   }
 
   function publish() {
@@ -101,29 +92,22 @@ export function createGa4Analytics(measurementId: string | undefined, env: Analy
     listeners.forEach((listener) => listener())
   }
 
-  if (choice === 'granted') { try { start() } catch { /* Ignore tag failures. */ } }
+  if (choice === 'granted') { try { start() } catch { /* Ignore. */ } }
 
   return {
     track(event: AnalyticsEvent) {
       try {
-        if (!available || choice !== 'granted' || !started || !EVENT_NAMES.has(event.name)) return
-        const params: Record<string, string> = {}
-        if (event.name === 'category_filter') {
-          if (event.category !== 'All' && !(categories as readonly string[]).includes(event.category)) return
-          params.category = event.category
-        }
-        const key = `${event.name}:${params.category ?? ''}`
+        if (!available || choice !== 'granted' || !active) return
+        const message: Record<string, unknown> = { luma: 'ga4', type: 'event', name: event.name }
+        if (event.name === 'category_filter') message.category = event.category
+        const parsed = parseFrameMessage(message)
+        if (!parsed) return
+        const key = `${event.name}:${event.name === 'category_filter' ? event.category : ''}`
         const at = env.now()
         if (key === lastKey && at - lastAt < DUPLICATE_WINDOW_MS) return
         lastKey = key
         lastAt = at
-        const page = sanitizedPage(env.location.pathname)
-        gtag('event', event.name, {
-          ...params,
-          page_location: `${env.location.origin}${page.path}`,
-          page_title: page.title,
-          page_referrer: '',
-        })
+        env.post(parsed)
       } catch { /* Analytics must never affect the application. */ }
     },
     consent: {
@@ -136,7 +120,7 @@ export function createGa4Analytics(measurementId: string | undefined, env: Analy
         if (!available || browserOptOut) return
         choice = next
         try { env.storage?.setItem(CONSENT_STORAGE_KEY, next) } catch { /* Choice applies for this page view only. */ }
-        try { if (next === 'granted') start(); else stop() } catch { /* A blocked or failing Google tag must not break Luma. */ }
+        try { if (next === 'granted') start(); else stop() } catch { /* A failing frame must not break Luma. */ }
         publish()
       },
     },
