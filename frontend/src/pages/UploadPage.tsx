@@ -91,7 +91,7 @@ export function UploadPage() {
     try {
       const id = await services.photos.publish({ ...fields, category }, file, setStage, active.signal)
       if (active.signal.aborted) return
-      services.analytics.track({ name: 'photo_upload' })
+      services.analytics.track({ name: 'photo_upload_completed' })
       await reload()
       setSavedId(id)
     } catch (error) {

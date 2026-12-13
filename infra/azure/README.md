@@ -5,7 +5,7 @@ Phase 05B.3 deployed all 12 managed Azure resources in East US 2 and published t
 | Terraform components | SKU and boundary |
 | --- | --- |
 | Resource group | Dedicated to the student deployment, tagged `Project=luma` and `Environment=student` |
-| Static Web App | Free, generated HTTPS origin, SPA fallback, standalone Functions API |
+| Frontend hosting | Not in this root. Private S3 and CloudFront are in `infra/frontend`; the two failed Static Web Apps were destroyed in Phase 07C |
 | App Service plan and Function App | Linux FC1, Functions v4 Python 3.12, HTTPS, TLS 1.2 for site and SCM, 512 MB, maximum 40 instances, zero always-ready instances |
 | Publishing policies (2) | Update Azure's site-managed FTP and SCM child settings to disable basic publishing authentication |
 | Storage account and deployment container | General-purpose v2, Standard Hot LRS, private container, anonymous blob and shared-key access disabled, HTTPS and TLS 1.2 required |

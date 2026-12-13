@@ -52,28 +52,7 @@ The browser release needs an additional, separately approved Function App platfo
    if (!$health.ready) { throw 'Wait for the backend to become ready before publishing' }
    ```
 
-4. After the Azure preflight check and renewed approval to use the existing deployment token, run the supported SWA CLI from inside the extracted archive. The first Phase 07C attempt stopped while searching the repository for configuration, before invoking the upload client. The isolated working directory and explicit configuration path reached the deployment client in a token-free dry run. Capture the token in the current process environment and clear it in a `finally` block. Keep tracing and verbose output disabled. [SWA CLI deployment](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy)
-
-   ```powershell
-   $frontend = 'build/phase07b/luma-frontend-phase07b.zip'
-   $expected = 'ae8a4b2891e81d960b0ed5dd104fae49227a190553a90f6a5a50dba213818399'
-   if ((Get-FileHash $frontend -Algorithm SHA256).Hash -ne $expected) { throw 'Frontend package hash changed' }
-   $publish = Join-Path (Resolve-Path build/phase07b).Path ('swa-' + [guid]::NewGuid().ToString('N'))
-   Expand-Archive -LiteralPath $frontend -DestinationPath $publish
-   $tool = (Resolve-Path 'build/phase07c/swa-tools/node_modules/@azure/static-web-apps-cli/dist/cli/bin.js').Path
-   node $tool --version
-   if ($LASTEXITCODE) { throw 'Static Web Apps CLI is unavailable' }
-   Push-Location -LiteralPath $publish
-   try {
-     $env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --subscription Luma-MultiCloud --resource-group rg-luma-student-e2luma --name swa-luma-student-e2luma --query properties.apiKey -o tsv --only-show-errors
-     if ($LASTEXITCODE -or !$env:SWA_CLI_DEPLOYMENT_TOKEN) { throw 'Authorized deployment token is unavailable' }
-     node $tool deploy . --app-location . --swa-config-location . --env production --no-use-keychain --verbose silent
-     if ($LASTEXITCODE) { throw 'Static Web Apps publication failed' }
-   } finally {
-     Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
-     Pop-Location
-   }
-   ```
+4. Publish the frontend to private S3 and CloudFront with `scripts/deploy-frontend.sh frontend/dist` and verify it with `scripts/verify-frontend-hosting.sh`. The Azure Static Web Apps CLI path used in earlier attempts is superseded: both Static Web Apps rejected every deployment token and were destroyed. See [frontend hosting](frontend-hosting.md).
 
 ## Bounded acceptance
 

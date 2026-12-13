@@ -25,6 +25,8 @@ env:
   VITE_LUMA_ENTRA_CLIENT_ID: accea436-a542-497d-8f7f-1eca1f930e98
   VITE_LUMA_API_SCOPE: api://3673ea1b-6056-4a33-91b5-8b43e2c75375/Gallery.Access
   VITE_LUMA_S3_ORIGIN: https://luma-photos-d67ec4aa3fed.s3.eu-north-1.amazonaws.com
+  # Public GA4 web stream identifier for the production site. Not a credential.
+  VITE_LUMA_GA_MEASUREMENT_ID: G-5FKJ9JLSWV
 
 jobs:
   verify-hosting:
@@ -82,7 +84,8 @@ jobs:
       - name: Verify build output
         run: |
           set -eu
-          for f in index.html redirect.html staticwebapp.config.json; do test -s "dist/$f"; done
+          for f in index.html redirect.html; do test -s "dist/$f"; done
+          test ! -e dist/staticwebapp.config.json && test ! -e dist/photos
           ls dist/assets/*.js dist/assets/*.css >/dev/null
           grep -rq "$VITE_LUMA_ENTRA_CLIENT_ID" dist/assets
           grep -rq "$VITE_LUMA_API_ORIGIN" dist/assets

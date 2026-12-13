@@ -80,10 +80,10 @@ Enable durable configuration only after the live workload, vault and Entra check
 
 ## Production integration sequence
 
-1. Review the separate end-user Entra plan for the live Static Web Apps `/redirect.html` URI. The single-tenant API uses the delegated v2 `Gallery.Access` scope. The saved plan orders the registrations before their service principals and the exact delegated consent. [Entra rollout and acceptance](../../docs/entra-user-deployment.md)
+1. Review the separate end-user Entra plan for the live frontend `/redirect.html` URI. The single-tenant API uses the delegated v2 `Gallery.Access` scope. The saved plan orders the registrations before their service principals and the exact delegated consent. [Entra rollout and acceptance](../../docs/entra-user-deployment.md)
 2. After the genuine API client ID exists, combine it with the verified AWS role, table and bucket, workload audience and subject, and the short `Gallery.Access` scope in `production_integration`. Save a reviewed Azure hosting plan for the Function App settings only. Verify `keyVaultReferenceIdentity` selects the deployed user-assigned identity and `LUMA_CURSOR_SECRET` contains the versionless reference.
 3. After separate authorization, apply the settings and publish a hash-reviewed production backend ZIP. Verify reference resolution, authenticated pagination, valid and invalid Entra token behavior, and fail-closed responses. Leave the Phase 05B.3 archive available for rollback.
-4. Review the S3 CORS change for the exact production frontend origin. The API already derives its CORS origin from the live Static Web Apps hostname. Validate production-origin and foreign-origin preflight behavior after separately approving and applying S3 CORS.
+4. Review the S3 CORS change for the exact production frontend origin. The API takes its CORS origin from the explicit `frontend_origin` input. Validate production-origin and foreign-origin preflight behavior after separately approving and applying S3 CORS.
 5. Build the production frontend using the actual API origin, tenant, SPA client ID, and fully qualified API scope URI. Publish and verify end-to-end login and private media only after the backend and exact browser origins are ready.
 
 For GitHub Actions, use a separate Azure GitHub OIDC deployment identity with repository, branch or protected environment restrictions and Website Contributor scoped to this app. Use `azure/login` and `Azure/functions-action` with the artifact, `sku: flexconsumption` and remote build off. The Azure workload identity uses separate credentials and role scopes. Leave FTP and SCM publish profile authentication disabled.
@@ -98,6 +98,6 @@ Test deep links such as `/photos/<id>`, asset 404s, a rejected foreign CORS orig
 
 [One Deploy and Flex](https://learn.microsoft.com/en-us/azure/azure-functions/functions-deployment-technologies) · [Functions GitHub Actions and OIDC](https://learn.microsoft.com/en-us/azure/azure-functions/functions-how-to-github-actions) · [Static Web Apps deployment authentication](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration)
 
-## Replacement Static Web App (Phase 07C)
+## Frontend origin (Phase 07C)
 
-The original `swa-luma-student-e2luma` rejected every deployment token (`ApiToken is invalid`) and its `default` build is stuck in `Uploading`. A second Free Static Web App, `swa-luma-student-e2luma-wus2` (West US 2), is declared by the `replacement_frontend` variable, whose code default keeps it in every plan even when ignored `*.tfvars` files are omitted. `active_frontend` stays `current` until the replacement is verified; set it to `replacement` to move Function App CORS and `LUMA_CORS_ORIGINS` to the single new origin. Publication is verified first with the generic page in `deploy-check/` (`gh workflow run frontend-deploy.yml -f artifact=verification`), then with `-f artifact=luma`. The `AZURE_STATIC_WEB_APPS_API_TOKEN` secret must hold the token of the resource being published.
+Both Azure Static Web Apps rejected every deployment token and were destroyed through a reviewed plan (2 destroys). The frontend is hosted by `infra/frontend` (private S3 and CloudFront). This root takes the exact production origin from `frontend_origin`, which has the committed CloudFront default; see [frontend hosting](../../docs/frontend-hosting.md).

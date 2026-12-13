@@ -162,11 +162,14 @@ See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B eviden
 
 ## Phase 08 - Analytics
 
-- [ ] Create GA4 property
-- [ ] Configure web data stream
-- [ ] Integrate analytics
-- [ ] Implement custom events
-- [ ] Verify events in Realtime view
+See [analytics](docs/analytics.md).
+
+- [x] Create GA4 property and production web data stream (`G-5FKJ9JLSWV`)
+- [x] Implement consent-gated, allowlisted, sanitized GA4 adapter with five custom events
+- [x] Add analytics tests (privacy, consent, duplicates, failure isolation; 48 of 48 frontend tests pass)
+- [ ] Apply the reviewed CSP plan (`infra/frontend/phase08-ga4-csp.tfplan`) and publish the build
+- [ ] Verify custom events in GA4 Realtime or DebugView
+- [ ] Configure GA4 admin settings (Enhanced measurement off, Google signals off, retention)
 
 ## Phase 09 - CI/CD
 
@@ -206,4 +209,4 @@ See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B eviden
 
 ## Phase 07C hosting recovery and acceptance
 
-Azure Static Web Apps rejected every deployment token on two resources, so the frontend is hosted on private S3 and CloudFront (see [frontend hosting](docs/frontend-hosting.md)). The production origin is applied across Azure CORS, the Entra redirect URI and the photo bucket CORS. The owner completed real Microsoft sign-in, one synthetic upload, automatic Lambda processing, READY state, gallery and profile display, like and unlike, signed media access and deletion; see the [acceptance evidence](docs/evidence/azure/phase07c-acceptance.md). Pending separate approvals: removal of the two failed Static Web Apps (`phase07c-remove-failed-swa.tfplan`, exactly two destroys) and deletion of the eight obsolete sample objects. Next: Phase 08 (GA4, adding only the minimum CSP sources) and Phase 09 (CI/CD with Azure and AWS OIDC).
+Azure Static Web Apps rejected every deployment token on two resources, so the frontend is hosted on private S3 and CloudFront (see [frontend hosting](docs/frontend-hosting.md)). The production origin is applied across Azure CORS, the Entra redirect URI and the photo bucket CORS. The owner completed real Microsoft sign-in, one synthetic upload, automatic Lambda processing, READY state, gallery and profile display, like and unlike, signed media access and deletion; see the [acceptance evidence](docs/evidence/azure/phase07c-acceptance.md). The two failed Static Web Apps were destroyed and the eight obsolete sample images deleted ([cleanup evidence](docs/evidence/azure/phase07c-cleanup.md)). Untested acceptance limitations: second-account ownership isolation, silent token renewal and logout, and expired signed-URL rejection. Next: apply the GA4 CSP plan, then Phase 09 (CI/CD with Azure and AWS OIDC).

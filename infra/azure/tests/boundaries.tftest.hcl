@@ -8,12 +8,6 @@ variables {
 }
 
 override_resource {
-  target          = azapi_resource.frontend
-  override_during = plan
-  values          = { output = { properties = { defaultHostname = "generated.example.invalid" } } }
-}
-
-override_resource {
   target          = azurerm_user_assigned_identity.functions
   override_during = plan
   values = {
@@ -43,7 +37,6 @@ run "hosting_defaults" {
   assert {
     condition = (
       azurerm_resource_group.luma.location == "eastus2" &&
-      azapi_resource.frontend.body.sku.name == "Free" &&
       azurerm_service_plan.functions.sku_name == "FC1" &&
       azapi_resource.api.body.properties.functionAppConfig.runtime.name == "python" &&
       azapi_resource.api.body.properties.functionAppConfig.runtime.version == "3.12" &&
@@ -52,7 +45,7 @@ run "hosting_defaults" {
       azapi_resource.api.body.properties.serverFarmId == "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-mock/providers/Microsoft.Web/serverfarms/plan-mock" &&
       azapi_resource.api.body.properties.httpsOnly
     )
-    error_message = "The Free frontend and bounded Python 3.12 Flex defaults are required."
+    error_message = "Bounded Python 3.12 Flex defaults are required."
   }
 }
 
@@ -113,28 +106,6 @@ run "production_wiring_uses_managed_identity_and_versionless_vault_reference" {
       !contains(keys(local.production_settings), "LUMA_AWS_TOKEN_FILE")
     )
     error_message = "Production settings must use the attached identity and a versionless vault reference."
-  }
-}
-
-override_resource {
-  target          = azapi_resource.frontend_replacement
-  override_during = plan
-  values          = { output = { properties = { defaultHostname = "replacement.example.invalid" } } }
-}
-
-run "replacement_frontend_is_free_and_staged" {
-  command = plan
-  variables {
-    replacement_frontend = { name_suffix = "wus2", location = "westus2" }
-  }
-  assert {
-    condition = (
-      azapi_resource.frontend_replacement[0].body.sku.name == "Free" &&
-      azapi_resource.frontend_replacement[0].location == "westus2" &&
-      azapi_resource.frontend_replacement[0].name == "swa-luma-student-sample-wus2" &&
-      ({ for setting in azapi_resource.api.body.properties.siteConfig.appSettings : setting.name => setting.value })["LUMA_CORS_ORIGINS"] == "https://drps8bpm1kvvf.cloudfront.net"
-    )
-    error_message = "The replacement must be Free and must not change the active CORS origin."
   }
 }
 

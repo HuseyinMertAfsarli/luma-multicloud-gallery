@@ -1,4 +1,5 @@
 import { SignInRequired } from '../auth/entra'
+import type { AnalyticsService } from '../analytics/events'
 import type { PublicProductionConfig } from '../config/appConfig'
 import type { Photo, User } from '../types/gallery'
 import type { GalleryServices, RemotePhotos, UploadAuthorization } from './contracts'
@@ -35,7 +36,7 @@ function sleep(ms: number, signal: AbortSignal) {
   })
 }
 
-export function createApiGallery(settings: PublicProductionConfig, auth: Auth): GalleryServices {
+export function createApiGallery(settings: PublicProductionConfig, auth: Auth, analytics: AnalyticsService = { track: () => {} }): GalleryServices {
   async function api<T>(path: string, required: boolean, init: RequestInit = {}): Promise<T> {
     const target = new URL(path, settings.apiOrigin)
     if (target.origin !== settings.apiOrigin || !target.pathname.startsWith('/v1/')) throw new Error('Invalid gallery request.')
@@ -101,7 +102,7 @@ export function createApiGallery(settings: PublicProductionConfig, auth: Auth): 
   return {
     auth,
     remote,
-    analytics: { track: () => {} },
+    analytics,
     users: { get: () => api<User>('/v1/me', true) },
     likes: {
       async set(id, liked) {

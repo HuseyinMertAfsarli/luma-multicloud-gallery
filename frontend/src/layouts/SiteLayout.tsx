@@ -1,6 +1,7 @@
 import { ArrowUpRight, Compass, Heart, LogOut, Plus, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router-dom'
+import { AnalyticsPreferences } from '../components/AnalyticsPreferences'
 import { Brand } from '../components/Brand'
 import { useGallery } from '../hooks/useGallery'
 
@@ -78,6 +79,7 @@ export function SiteLayout() {
           <Brand />
           {!production && <p><span className="status-dot" /> Local demo <span className="footer-separator">·</span> Sample photography</p>}
           <Link to="/explore" className="text-link">Explore <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <AnalyticsPreferences consent={services.analytics.consent} />
         </div>
       </footer>
     </div>

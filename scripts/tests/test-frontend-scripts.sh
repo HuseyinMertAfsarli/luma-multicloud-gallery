@@ -31,14 +31,15 @@ prod="$t/prod"; mkdir -p "$prod/assets" "$prod/photos"
 echo '<script type="module" src="/assets/main-1.js"></script><link rel="stylesheet" href="/assets/main-1.css">' > "$prod/index.html"
 echo '<script type="module" src="/assets/redirect-1.js"></script>' > "$prod/redirect.html"
 echo js > "$prod/assets/main-1.js"; echo js > "$prod/assets/redirect-1.js"; echo css > "$prod/assets/main-1.css"
-echo jpg > "$prod/photos/a.jpg"; echo '{}' > "$prod/staticwebapp.config.json"
+echo jpg > "$prod/photos/a.jpg";
 
 reset; "$root/scripts/deploy-frontend.sh" "$prod" >/dev/null 2>&1; ok "production publication succeeds" $?
 a=$(grep -n 'put assets/' "$STATE/order" | tail -1 | cut -d: -f1); h=$(grep -n 'put index.html' "$STATE/order" | cut -d: -f1)
 [ "$a" -lt "$h" ] && [ "$(tail -1 "$STATE/order")" = "put index.html" ]; ok "assets uploaded before HTML, index.html last" $?
 [ ! -e "$STATE/deleted" ] && ! grep -qE 'delete|rm ' "$STATE/log"; ok "deployment deletes nothing" $?
 grep -q 'text/javascript	public,max-age=31536000,immutable' "$STATE/meta/assets/main-1.js" && grep -q 'no-cache' "$STATE/meta/index.html"; ok "content types and cache metadata" $?
-[ ! -e "$STATE/meta/staticwebapp.config.json" ]; ok "SWA routing file not published" $?
+unk2="$t/unk2"; cp -r "$prod" "$unk2"; echo '{}' > "$unk2/staticwebapp.config.json"
+reset; "$root/scripts/deploy-frontend.sh" "$unk2" >/dev/null 2>&1; [ $? -ne 0 ] && ! [ -e "$STATE/order" ]; ok "legacy SWA config file is rejected, not published" $?
 
 reset; "$root/scripts/deploy-frontend.sh" "$prod" extra >/dev/null 2>&1; [ $? -ne 0 ] && ! [ -e "$STATE/order" ]; ok "extra bucket argument rejected" $?
 reset; STUB_ACCOUNT=111111111111 "$root/scripts/deploy-frontend.sh" "$prod" >/dev/null 2>&1; [ $? -ne 0 ] && ! [ -e "$STATE/order" ]; ok "wrong AWS account rejected before upload" $?

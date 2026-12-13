@@ -10,4 +10,4 @@ The vault has purge protection and a seven-day soft-delete window. Azure retains
 
 ## Static Web Apps
 
-Until the failed original is removed through a separately approved Terraform plan, two Free Static Web Apps exist: `swa-luma-student-e2luma` (East US 2) and `swa-luma-student-e2luma-wus2` (West US 2). Both are Free and are destroyed with the resource group at final cleanup. Neither carries recurring cost.
+The two failed Azure Static Web Apps were removed in Phase 07C. Frontend hosting resources now live in `infra/frontend` (private S3 bucket, CloudFront distribution, OAC, function and headers policy). Destroy them with that root before the resource group cleanup, after emptying the frontend bucket (`force_destroy` is false).

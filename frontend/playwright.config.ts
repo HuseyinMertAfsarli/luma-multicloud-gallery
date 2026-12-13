@@ -33,5 +33,16 @@ export default defineConfig({
       VITE_LUMA_API_SCOPE: 'api://30000000-0000-4000-8000-000000000000/Gallery.Access',
       VITE_LUMA_S3_ORIGIN: 'https://mock-gallery.s3.eu-north-1.amazonaws.com',
     },
+  }, {
+    command: 'npm run dev -- --host 127.0.0.1 --port 4180 --strictPort',
+    url: 'http://127.0.0.1:4180',
+    env: {
+      VITE_LUMA_MODE: 'production', VITE_LUMA_API_ORIGIN: 'https://api.example.invalid',
+      VITE_LUMA_ENTRA_TENANT_ID: '10000000-0000-4000-8000-000000000000',
+      VITE_LUMA_ENTRA_CLIENT_ID: '20000000-0000-4000-8000-000000000000',
+      VITE_LUMA_API_SCOPE: 'api://30000000-0000-4000-8000-000000000000/Gallery.Access',
+      VITE_LUMA_S3_ORIGIN: 'https://mock-gallery.s3.eu-north-1.amazonaws.com',
+      VITE_LUMA_GA_MEASUREMENT_ID: 'G-5FKJ9JLSWV',
+    },
   }],
 })

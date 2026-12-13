@@ -69,11 +69,11 @@ locals {
   tags = { Project = "luma", Environment = var.environment, Component = "frontend" }
   csp = join("; ", [
     "default-src 'none'",
-    "script-src 'self'",
+    "script-src 'self' https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: ${var.media_origin}",
+    "img-src 'self' data: blob: ${var.media_origin} https://www.googletagmanager.com https://www.google-analytics.com",
     "font-src 'self'",
-    "connect-src 'self' ${var.api_origin} ${var.media_origin} https://login.microsoftonline.com",
+    "connect-src 'self' ${var.api_origin} ${var.media_origin} https://login.microsoftonline.com https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com",
     "manifest-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -85,3 +85,7 @@ The bundled JPEG copies were resized or optimized for Luma. The original file pa
 | `portrait.jpg` | Wendelin Jacober | [Black & White Portrait](https://commons.wikimedia.org/wiki/File:Black_%26_White_Portrait.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `skogafoss.jpg` | Nataliar77 | [Iceland Skógafoss](https://commons.wikimedia.org/wiki/File:Iceland_Sk%C3%B3gafoss.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `espresso.jpg` | Demion | [Espresso still life](https://commons.wikimedia.org/wiki/File:Espresso_still_life.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+
+## Analytics
+
+Production builds read the public `VITE_LUMA_GA_MEASUREMENT_ID`. Analytics are off in the demo, off without the ID, and off until the visitor accepts. See [analytics](../docs/analytics.md).

@@ -13,7 +13,7 @@ Terraform root: `infra/frontend` (remote state key `frontend/terraform.tfstate`,
 - Caching: `/assets/*` (content-hashed) uses `Managed-CachingOptimized` and `immutable` headers. Everything else uses `Managed-CachingDisabled`, so a deployment is visible immediately and no invalidation is needed.
 - Security headers via a response headers policy: CSP with exact origins (self, the Azure API, the S3 photo origin and `login.microsoftonline.com`, no wildcards, no `unsafe-eval`), HSTS, `nosniff`, referrer policy.
 - MSAL compatibility: the source uses `loginPopup`/`logoutPopup` with the `redirect-bridge` page and `acquireTokenSilent`, which MSAL 5 can fall back to a hidden iframe on `login.microsoftonline.com` that returns to `/redirect.html`. The applied policy used `frame-ancestors 'none'`, `X-Frame-Options: DENY` and no `frame-src`, which would block that renewal path. The reviewed correction (`phase07c-frontend-msal-headers.tfplan`) sets `frame-src https://login.microsoftonline.com`, `frame-ancestors 'self'` and `SAMEORIGIN`. No COOP header is set, because popups need `window.opener` semantics.
-- Later GA4 (not enabled): add `script-src https://www.googletagmanager.com`, `connect-src https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com` and `img-src https://www.google-analytics.com`, plus any regional endpoint GA4 reports for the property. Do not use wildcards; send no tokens or media URLs.
+- GA4: see [analytics](analytics.md). The reviewed CSP additions are in `infra/frontend/phase08-ga4-csp.tfplan` and are not applied until approved.
 - Not used: Lambda@Edge, WAF, custom domain, Route 53, flat-rate plan.
 
 ## Eligibility and cost (checked 2026-12-13)
@@ -59,9 +59,9 @@ Role permissions (nothing else):
 
 The production origin is `https://drps8bpm1kvvf.cloudfront.net`. It is a committed, non-secret default in every root, so an omitted ignored tfvars file cannot revert it: `frontend_origin` in `infra/azure` (Function App platform CORS and `LUMA_CORS_ORIGINS`, no Static Web App dependency), `frontend_redirect_uri` in `infra/proposals/entra` (the single SPA redirect URI), and `browser_origins` in `infra/aws` (photo bucket CORS). Local development must override `browser_origins` explicitly. The ignored local `build/phase07b/aws-cors.tfvars.json` now holds the same origin.
 
-## Removing the failed Static Web Apps (separate approval)
+## Removed Static Web Apps (completed)
 
-After acceptance: remove `azapi_resource.frontend` and `azapi_resource.frontend_replacement` (and the `replacement_frontend` variable and the `frontend_origin` fallback) in a reviewed plan expected to show exactly two destroys. Then delete the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret, keeping historical evidence files unchanged. The resource group and backend stay.
+The reviewed plan removed `azapi_resource.frontend` and `azapi_resource.frontend_replacement[0]` (0 add, 0 change, 2 destroy). The `replacement_frontend` variable, the Static Web App outputs, the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret and `frontend/public/staticwebapp.config.json` were removed. Historical evidence files keep their original wording.
 
 ## Obsolete sample photographs (cleanup proposal, not executed)
 

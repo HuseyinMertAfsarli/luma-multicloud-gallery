@@ -95,6 +95,11 @@ run "security_headers_allow_only_exact_origins" {
       !strcontains(local.csp, "frame-ancestors *"),
       !strcontains(local.csp, "https://login.microsoftonline.com *"),
       !strcontains(local.csp, "*"),
+      strcontains(local.csp, "script-src 'self' https://www.googletagmanager.com;"),
+      strcontains(local.csp, "https://region1.google-analytics.com"),
+      !strcontains(local.csp, "google.com"),
+      !strcontains(local.csp, "doubleclick"),
+      !strcontains(local.csp, "'unsafe-inline' https"),
       !strcontains(local.csp, "'unsafe-eval'"),
       aws_cloudfront_response_headers_policy.frontend.security_headers_config[0].frame_options[0].frame_option == "SAMEORIGIN",
     ])

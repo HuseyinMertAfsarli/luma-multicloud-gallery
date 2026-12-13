@@ -35,8 +35,8 @@ meta_type() { case "$1" in
   *.html) echo "text/html; charset=utf-8";; *) return 1;; esac; }
 meta_cache() { case "$1" in assets/*) echo "$immutable";; *.html) echo "$revalidate";; *) echo "$daily";; esac; }
 
-# Every file in the build must have a known content type (fail closed). The SWA routing file is not published.
-(cd "$src" && find . -type f ! -name staticwebapp.config.json | sed 's|^\./||' | LC_ALL=C sort) > "$work/all"
+# Every file in the build must have a known content type (fail closed).
+(cd "$src" && find . -type f | sed 's|^\./||' | LC_ALL=C sort) > "$work/all"
 : > "$work/order"
 grep '^assets/' "$work/all" >> "$work/order" || true
 grep -v '^assets/' "$work/all" | grep -v -e '^index\.html$' -e '^redirect\.html$' >> "$work/order" || true
