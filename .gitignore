@@ -31,6 +31,9 @@ coverage/
 *.tfvars.json
 !*.tfvars.example
 !*.tfvars.json.example
+# Non-secret production inputs that CI needs from a clean checkout.
+!infra/azure/production.auto.tfvars.json
+!infra/aws/production.auto.tfvars
 *.tfplan
 backend_override.tf
 /infra/**/backend.hcl

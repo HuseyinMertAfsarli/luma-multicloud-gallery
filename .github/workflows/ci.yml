@@ -1,0 +1,169 @@
+name: CI
+
+# Pull request checks and the verification gate reused by the deploy workflow.
+# Pull request jobs never receive write-capable cloud credentials: the only cloud login is the read-only plan identity.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TERRAFORM_VERSION: "1.17.3"
+  # Public production identifiers. Nothing here is a credential.
+  VITE_LUMA_MODE: production
+  VITE_LUMA_API_ORIGIN: https://func-luma-student-e2luma.azurewebsites.net
+  VITE_LUMA_ENTRA_TENANT_ID: 15c7c97c-990d-4145-9796-7d40eef61977
+  VITE_LUMA_ENTRA_CLIENT_ID: accea436-a542-497d-8f7f-1eca1f930e98
+  VITE_LUMA_API_SCOPE: api://3673ea1b-6056-4a33-91b5-8b43e2c75375/Gallery.Access
+  VITE_LUMA_S3_ORIGIN: https://luma-photos-d67ec4aa3fed.s3.eu-north-1.amazonaws.com
+  VITE_LUMA_GA_MEASUREMENT_ID: G-5FKJ9JLSWV
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: scripts/scan-secrets.sh
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+      - run: bash scripts/tests/test-frontend-scripts.sh
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - name: Unit, analytics and browser tests
+        run: npm test
+        env:
+          # The test servers set their own configuration; keep production values out of them.
+          VITE_LUMA_MODE: ""
+          VITE_LUMA_GA_MEASUREMENT_ID: ""
+          VITE_LUMA_S3_ORIGIN: ""
+      - name: Production build with the genuine public configuration
+        run: |
+          rm -rf dist
+          npm run build
+      - name: Verify the build output
+        working-directory: .
+        run: scripts/verify-frontend-build.sh frontend/dist
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - name: DynamoDB Local for the durable integration tests
+        run: |
+          base=https://d1ni2b6xgvw0s0.cloudfront.net/v2.x
+          curl -fsSL -o "$RUNNER_TEMP/ddb.tar.gz" "$base/dynamodb_local_latest.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/ddb.sha256" "$base/dynamodb_local_latest.tar.gz.sha256"
+          echo "$(cut -d' ' -f1 "$RUNNER_TEMP/ddb.sha256")  $RUNNER_TEMP/ddb.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/ddb" && tar -xzf "$RUNNER_TEMP/ddb.tar.gz" -C "$RUNNER_TEMP/ddb"
+          java -version
+          echo "LUMA_DYNAMODB_LOCAL_DIR=$RUNNER_TEMP/ddb" >> "$GITHUB_ENV"
+      - name: Unit and integration tests (none may be skipped)
+        run: |
+          python -m pytest -q -rs -p no:cacheprovider | tee "$RUNNER_TEMP/pytest.log"
+          if grep -q '^SKIPPED' "$RUNNER_TEMP/pytest.log"; then echo "Integration tests were skipped"; exit 1; fi
+
+  terraform-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [infra/aws, infra/azure, infra/frontend, infra/cicd-aws, infra/cicd-azure, infra/proposals/entra, infra/proposals/entra-workload, infra/proposals/aws-federation]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive ${{ matrix.root }}
+      - run: terraform -chdir=${{ matrix.root }} init -backend=false -input=false
+      - run: terraform -chdir=${{ matrix.root }} validate
+      - run: terraform -chdir=${{ matrix.root }} test
+
+  # Same-repository pull requests only, and only after the owner has applied the reviewed CI identities and set CICD_ENABLED.
+  # Read-only identities, no state lock, and only resource addresses and actions are printed.
+  terraform-plan:
+    if: github.event_name == 'pull_request' && vars.CICD_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-arn: arn:aws:iam::390625802072:role/luma-gh-terraform-plan
+          aws-region: eu-north-1
+      - uses: Azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+          tenant-id: 15c7c97c-990d-4145-9796-7d40eef61977
+          subscription-id: e424076e-5294-47f8-a472-eabe48feb069
+      - name: Build the Lambda package (reproducible, so the plan shows no false change)
+        run: python3 functions/image_processor/build_package.py
+      - name: Plan summaries
+        run: |
+          status=0
+          for root in aws frontend azure cicd-aws cicd-azure; do
+            { echo "### Terraform plan: $root"; echo '```'; scripts/ci-terraform.sh plan "$root" || status=1; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          exit $status

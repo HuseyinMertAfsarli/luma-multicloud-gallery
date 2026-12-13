@@ -168,19 +168,23 @@ See [analytics](docs/analytics.md).
 - [x] Implement consent-gated, allowlisted, sanitized GA4 adapter with five custom events
 - [x] Isolate Google's tag in a fixed-URL frame after live tests showed its automatic page_view leaks the real URL and title; add analytics tests (53 of 53 frontend tests pass)
 - [x] Apply the reviewed CSP plan (`infra/frontend/phase08-ga4-csp.tfplan`) and publish the build
-- [ ] Verify the five custom events from real actions in GA4 Realtime or DebugView (owner)
+- [x] Verify the five custom events from real actions in GA4 Realtime (owner-confirmed; counts in the acceptance evidence)
 - [ ] Configure GA4 admin settings (Enhanced measurement off, Google signals off, retention)
 
 ## Phase 09 - CI/CD
 
-- [ ] Configure GitHub Actions
-- [ ] Configure AWS OIDC
-- [ ] Configure Azure OIDC
-- [ ] Configure secure frontend deployment
-- [ ] Implement pull request checks
-- [ ] Implement Terraform plan
-- [ ] Implement main branch deployment
-- [ ] Verify successful pipeline runs
+See [CI/CD and OIDC](docs/cicd.md). Prepared and verified offline; the IAM plans are not applied.
+
+- [x] Design OIDC trust with immutable repository subjects and separate plan, apply and deploy identities
+- [x] Implement the AWS and Azure identity roots with offline tests (6 and 5 tests)
+- [x] Prepare saved plans: AWS 7 additions, Azure 12 additions (hashes in the evidence)
+- [x] Implement PR checks (secret scan, script tests, frontend, backend with DynamoDB Local, Terraform offline matrix, read-only plans)
+- [x] Implement merge-to-main deployment (backend only when changed, frontend, live verification) and the hash-gated infrastructure apply workflow
+- [x] Commit non-secret production inputs for clean-checkout reproducibility
+- [ ] Verify real OIDC subject format with the diagnostics workflow
+- [ ] Review and apply the AWS and Azure identity plans
+- [ ] Set repository variables and enable `CICD_ENABLED`
+- [ ] Verify real pull request and merge runs, and that a wrong hash refuses to apply
 
 ## Phase 10 - Verification
 

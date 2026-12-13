@@ -38,3 +38,13 @@ Verified after the owner deleted the photo through the application:
 Fresh plans showed no changes for Azure, AWS application, CloudFront frontend, Entra user registrations and AWS federation. The Entra workload root planned to remove the live AWS workload identifier URI because it lacked the `ignore_changes = [identifier_uris]` ownership guard that the user API application received in Phase 07B. This was a configuration defect only, with no live damage. The guard was added and the plan now shows no changes. All seven remote-state keys are present, with no lock files. SCM and FTP basic authentication are disabled, and both photo and frontend buckets have all four public-access blocks. Budgets are USD 5 on both clouds, with USD 0.004 (AWS) and USD 0.0018 (Azure) visible. The AWS Free plan is active with USD 176.67 in credits.
 
 Not covered by this acceptance: ownership isolation with a second account, silent token renewal and logout (the owner confirmed sign-in and profile only), and an expired-signature test.
+
+## GA4 custom events: owner-verified in Realtime (2026-12-13)
+
+The owner accepted analytics on the production site, performed the real actions, and read the genuine GA4 Realtime dashboard for the `Luma Production` property. Observed event counts: `photo_like` 2, `category_filter` 1, `photo_unlike` 1, `photo_upload_completed` 1, `photo_view` 1, plus Google's automatic `user_engagement` 1. All five custom events reached the production property, so real GA4 event verification is **PASS**. This is the owner's reading of the dashboard. Claude Code did not have access to the GA4 property, and the counts were not exported or screenshotted into the repository.
+
+Still not verified and not claimed:
+
+- GA4 admin settings: Google signals off, unneeded Enhanced measurement items off, event data retention 2 months, no Google Ads link. These are manual property settings that the application cannot enforce.
+- Second-account ownership isolation, silent token renewal and logout, and expired signed-URL rejection (see above).
+- Whether the blocked `www.google.com/g/collect` signals pings stop once Google signals is turned off in the admin.

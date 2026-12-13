@@ -18,7 +18,7 @@ Google's tag therefore runs only inside a hidden same-origin frame, `/analytics.
 
 ## Verified live (2026-12-13)
 
-Headless Edge against production with Google's collection requests aborted so the property received nothing: no Google request before consent; accepting created one frame and requested the tag once per page load; every captured hit had `dl=https://drps8bpm1kvvf.cloudfront.net/analytics.html` and `dt=Luma analytics`, even when the page URL contained the deleted photo's identifier, a query term and a hash; `category_filter` carried only `category=Nature`; declining stopped hits and set the disable flag; accepting again cleared it. The Microsoft popup still opened the real authorize endpoint with the production client, redirect URI, S256 PKCE and the `Gallery.Access` scope. Real events from real actions in the owner's browser still need confirming in GA4 Realtime.
+Headless Edge against production with Google's collection requests aborted so the property received nothing: no Google request before consent; accepting created one frame and requested the tag once per page load; every captured hit had `dl=https://drps8bpm1kvvf.cloudfront.net/analytics.html` and `dt=Luma analytics`, even when the page URL contained the deleted photo's identifier, a query term and a hash; `category_filter` carried only `category=Nature`; declining stopped hits and set the disable flag; accepting again cleared it. The Microsoft popup still opened the real authorize endpoint with the production client, redirect URI, S256 PKCE and the `Gallery.Access` scope. The owner then confirmed all five custom events in the genuine GA4 Realtime dashboard (see the [acceptance evidence](evidence/azure/phase07c-acceptance.md)).
 
 ## GA4 admin settings (manual, to apply)
 
