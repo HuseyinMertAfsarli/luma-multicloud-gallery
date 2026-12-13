@@ -178,7 +178,7 @@ See [CI/CD and OIDC](docs/cicd.md). Prepared and verified offline; the IAM plans
 - [x] Design OIDC trust with immutable repository subjects and separate plan, apply and deploy identities
 - [x] Implement the AWS and Azure identity roots with offline tests (6 and 5 tests)
 - [x] Prepare saved plans: AWS 7 additions, Azure 12 additions (hashes in the evidence)
-- [x] Implement PR checks (secret scan, script tests, frontend, backend with DynamoDB Local, Terraform offline matrix, read-only plans)
+- [x] Implement PR checks (secret scan, script tests, frontend, backend with DynamoDB Local, Terraform offline matrix, read-only plan workflow)
 - [x] Implement merge-to-main deployment (backend only when changed, frontend, live verification) and the hash-gated infrastructure apply workflow
 - [x] Commit non-secret production inputs for clean-checkout reproducibility
 - [ ] Verify real OIDC subject format with the diagnostics workflow

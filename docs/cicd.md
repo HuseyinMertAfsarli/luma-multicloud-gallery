@@ -6,7 +6,8 @@ GitHub Actions authenticates to AWS and Azure only with short-lived OIDC credent
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | pull requests, and reused by `deploy.yml` | secret scan; script tests; frontend lint, 53 Playwright tests, production build and artifact verification; backend ruff, pytest and DynamoDB Local integration tests (none may be skipped); offline `fmt`, `validate` and `test` for all eight Terraform roots; read-only Terraform plan summaries for same-repository pull requests |
+| `ci.yml` | pull requests, and reused by `deploy.yml` | secret scan; script tests; frontend lint, 53 Playwright tests, production build and artifact verification; backend ruff, pytest and DynamoDB Local integration tests (none may be skipped); offline `fmt`, `validate` and `test` for all eight Terraform roots. It requests no cloud token at all |
+| `pr-plan.yml` | same-repository pull requests | read-only Terraform plan summaries with the plan identities (after `CICD_ENABLED`) |
 | `deploy.yml` | push to `main`, manual | runs `ci.yml`, prints a read-only infrastructure drift summary, deploys the backend only if backend files changed, then publishes the frontend and verifies the live site |
 | `infra-apply.yml` | manual, from `main` only | re-plans one root (`aws`, `frontend` or `azure`), refuses unless the plan's summary hash equals the approved hash, applies that exact plan, then requires a clean re-plan |
 | `oidc-diagnostics.yml` | manual and on its own changes | prints only the non-secret subject claims of the run's OIDC token, so trust policies can be checked against the real format. It performs no cloud login |
