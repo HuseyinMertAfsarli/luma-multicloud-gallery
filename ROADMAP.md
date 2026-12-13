@@ -183,7 +183,7 @@ See [CI/CD and OIDC](docs/cicd.md) and the [live acceptance evidence](docs/evide
 - [x] Apply the approved AWS and Azure identity plans, verify zero drift and released locks, and enable `CICD_ENABLED`
 - [x] Verify all 12 GitHub checks and three owner-local production plans on the exact acceptance PR head
 - [x] Verify automatic Azure backend deployment from the acceptance merge and AWS frontend deployment from the workflow correction push
-- [ ] Resolve the assignment requirement for an automatic PR Terraform plan without granting untrusted PRs production state access
+- [x] Run credential-free automatic Terraform fixture plans for the AWS application, Azure application and AWS frontend on PRs
 
 ## Phase 10 - Verification
 

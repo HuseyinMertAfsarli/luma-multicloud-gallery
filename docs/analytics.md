@@ -1,6 +1,6 @@
 # Google Analytics 4
 
-Property and web stream `Luma Production` (stream ID 16541123904) for `https://drps8bpm1kvvf.cloudfront.net`. The public measurement ID `G-5FKJ9JLSWV` is supplied as `VITE_LUMA_GA_MEASUREMENT_ID`: it is set in `.github/workflows/frontend-deploy.yml` for CI builds and must be exported for local production builds. It is not a credential. Automated tests use the isolated ID `G-TESTAB1234` and never contact Google.
+Property and web stream `Luma Production` (stream ID 16541123904) for `https://drps8bpm1kvvf.cloudfront.net`. The public measurement ID `G-5FKJ9JLSWV` is set as `VITE_LUMA_GA_MEASUREMENT_ID` in `.github/workflows/deploy.yml` and must be exported for local production builds. Automated tests use the isolated ID `G-TESTAB1234` and never contact Google.
 
 ## Why the tag runs in an isolated frame
 
