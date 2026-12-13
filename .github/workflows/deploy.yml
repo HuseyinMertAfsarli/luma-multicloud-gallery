@@ -117,7 +117,7 @@ jobs:
       - run: scripts/verify-frontend-build.sh frontend/dist
       - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
-          role-to-arn: arn:aws:iam::390625802072:role/luma-gh-frontend-deploy
+          role-to-assume: arn:aws:iam::390625802072:role/luma-gh-frontend-deploy
           aws-region: eu-north-1
       - name: Publish (assets first, entry points last, nothing deleted)
         run: scripts/deploy-frontend.sh frontend/dist
