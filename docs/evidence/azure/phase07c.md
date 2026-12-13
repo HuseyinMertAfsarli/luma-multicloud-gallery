@@ -33,3 +33,13 @@ Live Terraform checks showed zero drift in Azure hosting against the applied set
 ## GitHub Actions frontend deployment attempt (2026-12-13)
 
 Checkpoint `eaa2678` pushed (Azure CORS). Manual workflow `frontend-deploy.yml` added at `df7e301` (pinned actions, Ubuntu runner, `npm ci`, lint, Playwright, production build, output verification, `skip_app_build`). Secret `AZURE_STATIC_WEB_APPS_API_TOKEN` was set from the existing SWA token via stdin. Run 49112021541: every build, test and verification step passed. The deploy step failed with `ApiToken is invalid` (the deployment ID was allocated, so the request reached the service). This is the same error that the Windows CLI hid. The SWA authorization policy is `DeploymentToken`. The environment is still `Uploading`, the placeholder is still served, and `/redirect.html` returns 404. The action also warned that `skip_api_build` and `deployment_environment` are not valid inputs; they were removed.
+
+## Token recovery attempts (2026-12-13)
+
+| Attempt | Credential | Result |
+|---|---|---|
+| Run 49112021541 | Original token, piped by PowerShell | Build and tests passed; `ApiToken is invalid` |
+| Run 49116038638 (rerun) | Same token re-set via stdin bytes with no trailing newline (119 bytes) | First attempt failed on a flaky focus assertion in `gallery.spec.ts:72` (deploy not reached); rerun passed tests; `ApiToken is invalid` |
+| Run 49116556555 | Token after one `reset-api-key` rotation, set the same way | Build and tests passed; `ApiToken is invalid` |
+
+The failure is therefore not caused by trailing characters or by a stale token. The control plane reports `deploymentAuthPolicy=DeploymentToken`, SKU Free, East US 2, `publicNetworkAccess=Enabled`. The only build, `default`, was created 2026-12-12T12:07Z and reports `Uploading`; it has never reached `Ready`. The production site still serves the placeholder and `/redirect.html` returns 404. No further deployment or rotation was attempted.
