@@ -12,3 +12,4 @@
 | 06B.3 | [AWS federation deployment, Key Vault secret and private runtime verification](phase06b3.md) |
 | 07A | [Entra user authentication preparation and saved plans](phase07a.md) |
 | 07B | [Deployed Entra registrations and S3 CORS, reviewed settings and packages](phase07b.md) |
+| 07C | [Production API rollout and remaining browser release gates](phase07c.md) |

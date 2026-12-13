@@ -1,0 +1,31 @@
+# Phase 07C production application rollout
+
+The authorized seven-file Phase 07B checkpoint `26800e98c82826dedaf3352db0ea228cd3298b42` was pushed and verified on `origin/main`. It includes the Entra identifier URI ownership correction. Git whitespace and credential-pattern checks passed. Phase 07C changes remain local.
+
+## Production backend
+
+The exact reviewed settings plan `infra/azure/phase07b-production-settings.tfplan`, SHA-256 `5a5cf5d2219eaebfb710b2dce6a6aa90c757f084fb4f92a5fe9f45342f2dd190`, applied once with zero additions, one in-place update, and zero destroys. Its 14 new settings included the versionless `luma-cursor-signing` reference. App Service reported `Resolved` from vault `kv-luma-student-e2luma` using the existing attached user-assigned identity identified by `keyVaultReferenceIdentity`.
+
+Entra-authenticated One Deploy activated the reviewed backend ZIP as deployment `0cda02fb-b78d-4590-88ed-6550612f0bce`. The artifact SHA-256 was `f086bd5311fb533e8b875c54f89b97e6314664907f2392c95c80f89da995510b`. Remote build was disabled, and FTP and SCM basic authentication remained disabled. Azure registered exactly ten HTTP functions and no timers. Live settings show the existing managed identity credential bridge, AWS runtime role, API audience, and `Gallery.Access` scope. Health returned HTTP 200 with `{"status":"ok","ready":true}`. Anonymous requests to `/v1/me`, `/v1/me/photos`, and `/v1/me/likes` returned HTTP 401 `UNAUTHENTICATED`. Public `/v1/photos` returned HTTP 200 with an empty durable gallery.
+
+## Browser publication gates
+
+The reviewed frontend ZIP SHA-256 was `ae8a4b2891e81d960b0ed5dd104fae49227a190553a90f6a5a50dba213818399`. The extracted files were verified against the archive before publication. The single authorized deployment-token retrieval used process memory, and the variable was cleared after the CLI exited. The upload did not start. A token-free dry run reproduced the failure while the CLI searched the repository for configuration and received `EPERM` scanning `backend/.pytest_cache`. Running from the isolated extracted artifact with an explicit config path reached the deployment client without authenticating. The existing Free Static Web App still serves its placeholder, its production environment reports `WaitingForDeployment`, and `/redirect.html` returned HTTP 404.
+
+Production-origin GET requests receive the exact allowed origin from Python. A real preflight returned HTTP 204 with no `Access-Control-Allow-Origin`, no allowed request headers, and no application request ID. The same headerless response occurred on a nonexistent route. OPTIONS without `Access-Control-Request-Method` reached Python and returned the application request ID. Azure CLI showed no Function App platform CORS policy. S3 separately accepted the production origin and rejected an unrelated origin with HTTP 403. [Azure Functions CORS](https://learn.microsoft.com/en-us/azure/azure-functions/functions-how-to-use-azure-function-app-settings#cors)
+
+The unapplied remediation plan `infra/azure/phase07c-azure-browser-cors.tfplan` has SHA-256 `9e94f05d07cca8263215cb6d1233e36ca1e876bf44f95db650124227c72a5009`. It adds the exact HTTPS production origin to the Function App platform CORS configuration with credentialed CORS disabled. It has zero additions, one in-place update, zero destroys, and zero replacements. Four Azure Terraform tests passed, along with formatting and validation.
+
+Real owner sign-in, the browser callback, and the synthetic photo workflow remain pending. Anonymous upload, like, and delete requests returned HTTP 401 `UNAUTHENTICATED`. S3 reported a non-public bucket policy and all four public-access blocks enabled. No test photo was uploaded. The gallery and photo bucket had no live objects to clean up. The generated local PNG remains in the ignored build directory for the eventual acceptance run.
+
+## Infrastructure and costs
+
+Live Terraform checks showed zero drift in Azure hosting against the applied settings, AWS application, AWS federation, and Entra user authentication. The six expected remote state keys were present and no active lock was listed. No Luma custom Azure roles or temporary matching AWS roles were listed. The registered function inventory contained no diagnostic probe. Azure reported USD 0.0018289488 in visible budget actuals and AWS reported USD 0.004. Both monthly limits remain USD 5.
+
+[Production rollout and acceptance commands](../../entra-user-deployment.md)
+
+## Claude Code continuation (2026-12-13)
+
+**Azure browser CORS applied.** The saved plan hash matched `9e94f05d…5009` and showed 0 add, 1 change, 0 destroy (only `siteConfig.cors` on the Function App). It applied once: 0 added, 1 changed, 0 destroyed. Platform CORS now lists only `https://gentle-forest-07922470f.8.azurestaticapps.net` with `supportCredentials=false`. A live preflight (POST, `authorization,content-type`) from that origin returned HTTP 204 with the exact `Access-Control-Allow-Origin`, the requested methods and headers, and no `Allow-Credentials`. An unrelated origin received no CORS headers. Health returned `ready:true`. Anonymous `/v1/me` returned HTTP 401. No state lock existed before the apply.
+
+**Frontend publication blocked.** The ZIP SHA-256 matched `ae8a4b28…8399`. It was extracted to an isolated directory outside the repository. It contains the production Entra client, tenant, API scope, API origin and S3 origin, plus `redirect.html` and `staticwebapp.config.json`. SWA CLI 2.1.0 reached the deployment client in a token-free dry run. The single authorized token retrieval followed, and the token variable was cleared in `finally`. The CLI exited with code 1 and printed no usable error. The environment now reports `Uploading`, the placeholder is still served, and `/redirect.html` returns 404. Real sign-in and the photo workflow are unverified.

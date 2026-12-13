@@ -12,7 +12,13 @@ The reviewed six-addition Entra plan ran once in Phase 07B. Microsoft Graph conf
 
 The approved S3 CORS update is also live. The production HTTPS origin is the sole allowed origin. For future read-only AWS drift checks, use `build/phase07b/aws-cors.tfvars.json` after the baseline local inputs, or supply the equivalent production origin as an explicit variable. Both applied artifacts are historical records. [Verified deployment and artifact hashes](evidence/azure/phase07b.md)
 
-## Production rollout after separate approval
+## Phase 07C rollout status
+
+Steps 1–3 below completed in Phase 07C. The Functions app is ready and uses the resolved Key Vault reference. Do not rerun the settings apply or redeploy that package to resume the browser rollout.
+
+The browser release needs an additional, separately approved Function App platform CORS change. The saved plan `infra/azure/phase07c-azure-browser-cors.tfplan` has SHA-256 `9e94f05d07cca8263215cb6d1233e36ca1e876bf44f95db650124227c72a5009` and one in-place change to the existing Function App. It allows only the production frontend origin and sets `supportCredentials = false`. After approval and the hash and state checks, apply this exact plan. Before continuing to step 4, verify that `OPTIONS /v1/uploads` for the production origin includes the exact `Access-Control-Allow-Origin`, allows `POST` and the `authorization,content-type,idempotency-key` headers, and excludes an unrelated origin. Verify backend readiness again after the settings restart. [Phase 07C evidence](evidence/azure/phase07c.md)
+
+## Production rollout commands
 
 1. Recheck the approved settings plan, live account, and state from the repository root. Apply only this exact artifact after the owner approves its hash.
 
@@ -46,7 +52,7 @@ The approved S3 CORS update is also live. The production HTTPS origin is the sol
    if (!$health.ready) { throw 'Wait for the backend to become ready before publishing' }
    ```
 
-4. After approval to publish the frontend **and** to use the existing Static Web Apps deployment token for this single upload, run the supported SWA CLI against the verified archive's contents. The example captures the token directly into the current process environment, passes it only to the upload, and clears it in a finally block. Keep shell tracing and verbose output disabled for this step. Token retrieval and frontend publication were outside Phase 07B. [SWA CLI deployment](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy)
+4. After the Azure preflight check and renewed approval to use the existing deployment token, run the supported SWA CLI from inside the extracted archive. The first Phase 07C attempt stopped while searching the repository for configuration, before invoking the upload client. The isolated working directory and explicit configuration path reached the deployment client in a token-free dry run. Capture the token in the current process environment and clear it in a `finally` block. Keep tracing and verbose output disabled. [SWA CLI deployment](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy)
 
    ```powershell
    $frontend = 'build/phase07b/luma-frontend-phase07b.zip'
@@ -54,15 +60,18 @@ The approved S3 CORS update is also live. The production HTTPS origin is the sol
    if ((Get-FileHash $frontend -Algorithm SHA256).Hash -ne $expected) { throw 'Frontend package hash changed' }
    $publish = Join-Path (Resolve-Path build/phase07b).Path ('swa-' + [guid]::NewGuid().ToString('N'))
    Expand-Archive -LiteralPath $frontend -DestinationPath $publish
-   npm.cmd exec --yes --package=@azure/static-web-apps-cli@2.1.0 -- swa --version
+   $tool = (Resolve-Path 'build/phase07c/swa-tools/node_modules/@azure/static-web-apps-cli/dist/cli/bin.js').Path
+   node $tool --version
    if ($LASTEXITCODE) { throw 'Static Web Apps CLI is unavailable' }
+   Push-Location -LiteralPath $publish
    try {
      $env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --subscription Luma-MultiCloud --resource-group rg-luma-student-e2luma --name swa-luma-student-e2luma --query properties.apiKey -o tsv --only-show-errors
      if ($LASTEXITCODE -or !$env:SWA_CLI_DEPLOYMENT_TOKEN) { throw 'Authorized deployment token is unavailable' }
-     npm.cmd exec --offline --yes --package=@azure/static-web-apps-cli@2.1.0 -- swa deploy $publish --env production
+     node $tool deploy . --app-location . --swa-config-location . --env production --no-use-keychain --verbose silent
      if ($LASTEXITCODE) { throw 'Static Web Apps publication failed' }
    } finally {
      Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
+     Pop-Location
    }
    ```
 

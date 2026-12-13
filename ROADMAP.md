@@ -150,12 +150,14 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 - [x] Deploy and verify the user registrations and delegated consent
 - [x] Restrict private S3 upload CORS to the production Static Web Apps origin
 - [x] Prepare and review the Azure production settings plan and production packages
-- [ ] Apply the production settings and verify the Key Vault reference
-- [ ] Deploy the production backend and publish the production frontend
+- [x] Apply the production settings and verify the Key Vault reference
+- [x] Deploy the production backend and verify API readiness and anonymous rejection
+- [ ] Apply and verify the Function App platform CORS correction
+- [ ] Publish the production frontend to the existing Static Web App
 - [ ] Verify live user sign-in, unauthorized access, and ownership isolation
 - [ ] Verify production upload, processing, gallery, profile, and like workflows
 
-See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B evidence](docs/evidence/azure/phase07b.md), and [production rollout approval gates](docs/entra-user-deployment.md).
+See the [Phase 07A evidence](docs/evidence/azure/phase07a.md), [Phase 07B evidence](docs/evidence/azure/phase07b.md), [Phase 07C evidence](docs/evidence/azure/phase07c.md), and [production rollout approval gates](docs/entra-user-deployment.md).
 
 ## Phase 08 - Analytics
 

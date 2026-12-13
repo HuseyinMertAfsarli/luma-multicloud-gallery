@@ -243,6 +243,10 @@ resource "azapi_resource" "api" {
         minTlsVersion    = "1.2"
         scmMinTlsVersion = "1.2"
         ftpsState        = "Disabled"
+        cors = {
+          allowedOrigins     = [local.frontend_url]
+          supportCredentials = false
+        }
         appSettings = concat([
           { name = "AzureWebJobsStorage__accountName", value = local.storage_name },
           { name = "AzureWebJobsStorage__credential", value = "managedidentity" },
