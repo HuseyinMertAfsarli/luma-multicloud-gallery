@@ -16,7 +16,7 @@ Cloud jobs are skipped until the repository variable `CICD_ENABLED` is `true`, s
 
 ## Identities
 
-Subjects use the repository's immutable form, reported by the GitHub API as `repo:HuseyinMertAfsarli@190253707/luma-multicloud-gallery@1492745612`, so a renamed or recreated repository cannot reuse the trust. Run `oidc-diagnostics.yml` before applying the IAM plans to confirm that real tokens carry exactly `...:pull_request` and `...:ref:refs/heads/main`.
+Subjects use the repository's immutable form, reported by the GitHub API as `repo:HuseyinMertAfsarli@190253707/luma-multicloud-gallery@1492745612`, so a renamed or recreated repository cannot reuse the trust. `oidc-diagnostics.yml` was run and confirmed that real tokens carry exactly `...:pull_request` (pull requests) and `...:ref:refs/heads/main` (main), with audience `sts.amazonaws.com`. A pull request run uses the workflow files of its merge ref, so anyone with write access could point the read-only plan identity at their own code. It cannot write cloud resources but can read the Terraform state of five roots.
 
 | Identity | Cloud | Trusted from | Permissions |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Non-secret production inputs are committed (`infra/azure/production.auto.tfvars.
 
 ## Rollout order (nothing below is applied yet)
 
-1. Run `oidc-diagnostics.yml` on `main` and on a pull request; confirm the subject strings match the plans.
+1. (Done) Run `oidc-diagnostics.yml` on `main` and on a pull request; the subject strings match the plans.
 2. Review and apply `infra/cicd-aws/phase09-cicd-aws.tfplan` (7 additions) and `infra/cicd-azure/phase09-cicd-azure.tfplan` (12 additions).
 3. Set repository variables: `AZURE_CLIENT_ID_PLAN`, `AZURE_CLIENT_ID_APPLY`, `AZURE_CLIENT_ID_DEPLOY` (from the `cicd-azure` outputs), then `CICD_ENABLED=true`.
 4. Open a test pull request and confirm the read-only plans succeed and cannot assume a write role; merge it and confirm the deploy, then dispatch `Infra Apply` with a deliberately wrong hash to confirm it refuses.

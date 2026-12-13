@@ -181,7 +181,8 @@ See [CI/CD and OIDC](docs/cicd.md). Prepared and verified offline; the IAM plans
 - [x] Implement PR checks (secret scan, script tests, frontend, backend with DynamoDB Local, Terraform offline matrix, read-only plan workflow)
 - [x] Implement merge-to-main deployment (backend only when changed, frontend, live verification) and the hash-gated infrastructure apply workflow
 - [x] Commit non-secret production inputs for clean-checkout reproducibility
-- [ ] Verify real OIDC subject format with the diagnostics workflow
+- [x] Verify real OIDC subject format with the diagnostics workflow (main and pull_request, matching the plans)
+- [x] Verify CI on a clean GitHub runner (all jobs passed)
 - [ ] Review and apply the AWS and Azure identity plans
 - [ ] Set repository variables and enable `CICD_ENABLED`
 - [ ] Verify real pull request and merge runs, and that a wrong hash refuses to apply
