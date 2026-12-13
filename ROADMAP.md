@@ -127,7 +127,9 @@ See the [Azure evidence index](docs/evidence/azure/README.md) and [Phase 05B.3 l
 - [x] Save and review the proposed Entra workload audience plan
 - [x] Provision the dedicated workload audience and verify the exclusive managed identity app-role assignment
 - [x] Prepare the private signed workload token probe and restoration procedure
-- [ ] Verify live workload claims, plan the exact AWS role trust, and verify the intended resource access
+- [x] Verify and revoke temporary Entra Blob access limited to the approved probe paths
+- [x] Retrieve and validate a live private workload probe result
+- [x] Review a saved AWS role trust plan with verified workload claims and inspect the existing runtime policy scope
 - [ ] Validate secure Azure-to-AWS authentication
 - [ ] Connect backend to DynamoDB
 - [ ] Implement private S3 upload
